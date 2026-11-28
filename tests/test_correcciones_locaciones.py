@@ -56,5 +56,6 @@ def test_padron_real_marcado_con_los_preexistentes_de_los_pares():
     pares = pd.read_csv(RUTA_CORRECCIONES)
     ids = set(pares.loc[pares["accion"] == "preexistente", "id"].str.rsplit("_", n=1).str[1].astype(int))
     padron = pd.read_csv(f"{CARPETA_DATA}/locaciones_vaca_muerta.csv", keep_default_na=False)
+    ids &= set(padron["locacion_id"])  # los de otras formaciones no están en el padrón
     marcadas = set(padron.loc[padron["correccion"] != "", "locacion_id"])
     assert ids == marcadas == set(leer_correcciones()["locacion_id_a"].astype(int))
