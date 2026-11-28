@@ -119,18 +119,68 @@ experimento que la pone a prueba:
 
 \subsection{Estado del arte}
 % Con referato. Ramachandran et al. (2024) es la referencia metodológica principal.
-\pend{Ramachandran et al.~\cite{ramachandran2024}: locaciones y tanques en Permian y Denver-Julesburg, generalización a regiones nuevas.
-U-Net~\cite{ronneberger2015}. Sumar 1--2 papers con referato de segmentación o detección de cambios sobre Sentinel-2.
-Modelo de ESRI para el Permian como antecedente (sin acceso).}
+La referencia más cercana a nuestro trabajo es Ramachandran et al.~\cite{ramachandran2024}, que detectan
+locaciones y tanques de petróleo y gas en las cuencas Permian y Denver-Julesburg de Estados Unidos. Usan
+imágenes submétricas de Google Earth de una sola fecha, un detector de objetos (RetinaNet) que marca cada
+locación con una caja y un segundo modelo (EfficientNet) que verifica las detecciones. En test logran una
+precisión promedio (AP) de 0,944. También estudian la generalización a cuencas que el modelo no vio: el
+desempeño se mantiene en Uinta-Piceance (AP 0,948), pero cae a 0,647 en los Apalaches, de paisaje muy
+distinto. Al desplegarlo, el modelo encuentra el 79,5\,\% de las locaciones registradas y más de 70.000 que
+no figuran en los registros oficiales. De ese trabajo tomamos la idea de medir la generalización con una zona
+de test externa (H3) y los criterios para comparar las detecciones con un registro de pozos.
+
+Nuestro problema difiere en dos puntos. Para medir la anticipación necesitamos un archivo mensual largo, que
+con imágenes de alta resolución pagas no está a nuestro alcance, así que usamos Sentinel-2, gratuito pero de
+10~m por píxel: una locación de 50 a 250~m ocupa entre 5 y 25 píxeles. Y no buscamos todas las locaciones de una
+imagen sino las que aparecieron entre dos fechas, lo que convierte la tarea en una detección de cambios. Para
+la segmentación partimos de la U-Net~\cite{ronneberger2015}, una red encoder-decoder con conexiones entre
+niveles pensada para segmentar con pocos datos etiquetados. Para la detección de cambios sobre Sentinel-2,
+Daudt et al. publicaron el dataset OSCD, con pares de imágenes de 24 ciudades y máscaras de los cambios
+urbanos~\cite{daudt2018oscd}, y compararon sobre él la fusión temprana de las dos fechas con redes siamesas
+completamente convolucionales~\cite{daudt2018siam}; nuestra red siamesa sigue su variante FC-Siam-diff.
+
+Existe además un modelo comercial de ESRI (\emph{Well Pad Detection -- Permian Basin}) que detecta locaciones
+en Sentinel-2, pero requiere ArcGIS y no está publicado con revisión de pares, por lo que no pudimos usarlo
+como línea de base.
 
 \subsection{Imágenes Sentinel-2}
 % Sofi. ADR-0004, docs/METODO.md "Bandas e índices".
-\pend{Resolución de 10 y 20~m, revisita de 5 días, bandas usadas (B2, B3, B4, B8, B11, B12) y por qué NIR y SWIR
-distinguen suelo desmontado de vegetación. Índices NDVI, NDBI y BSI con sus fórmulas.}
-\begin{equation}
-\mathrm{NDVI} = \frac{B8 - B4}{B8 + B4}
-\label{eq:ndvi}
-\end{equation}
+Sentinel-2 es una misión del programa Copernicus de la Agencia Espacial Europea: dos satélites que, juntos,
+fotografían cada punto de la Tierra cada 5 días, con 13 bandas espectrales de 10, 20 y 60~m de
+resolución~\cite{drusch2012}. El archivo arranca en 2017 y es de acceso libre, y Neuquén, por ser árida, tiene
+pocos días nublados. Usamos seis bandas (Tabla~\ref{tab:bandas}).
+
+\begin{table}[h]
+\centering
+\caption{Bandas de Sentinel-2 usadas.}
+\label{tab:bandas}
+\small
+\begin{tabular}{@{}lp{4.2cm}r@{}}
+\toprule
+Banda & Qué mide & Resol. \\
+\midrule
+B2, B3, B4 & Azul, verde y rojo (color natural) & 10~m \\
+B8 & Infrarrojo cercano (NIR) & 10~m \\
+B11, B12 & Infrarrojo de onda corta (SWIR) & 20~m \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+En RGB, una locación recién desmontada se confunde con facilidad con la estepa, que también es de color
+tierra. Las bandas infrarrojas agregan información que el ojo no ve: la vegetación refleja mucho en el NIR,
+así que al desmontar ese reflejo cae, y el SWIR responde a la humedad y a la textura del suelo, por lo que
+distingue el suelo removido y compactado del suelo natural. Las bandas SWIR las remuestreamos a 10~m para
+apilarlas con las demás. A partir de las bandas se calculan índices normalizados entre $-1$ y $1$: el NDVI
+de vegetación~\cite{rouse1974}, el NDBI de superficie construida o compactada~\cite{zha2003} y el BSI de suelo
+desnudo~\cite{rikimaru2002}:
+\begin{align}
+\mathrm{NDVI} &= \frac{B8 - B4}{B8 + B4} \label{eq:ndvi}\\
+\mathrm{NDBI} &= \frac{B11 - B8}{B11 + B8} \label{eq:ndbi}\\
+\mathrm{BSI} &= \frac{(B11 + B4) - (B8 + B2)}{(B11 + B4) + (B8 + B2)} \label{eq:bsi}
+\end{align}
+El NDVI baja donde se saca la vegetación, así que la resta del NDVI entre dos fechas resalta las locaciones
+nuevas; la usamos para etiquetar (Sección~\ref{sec:pares}). Los tres índices son además una de las entradas
+de la hipótesis H1.
 
 \subsection{Segmentación semántica y U-Net}
 % Agus (marco teórico del modelo).
@@ -159,27 +209,90 @@ distinguen suelo desmontado de vegetación. Índices NDVI, NDBI y BSI con sus f�
 
 \subsection{Zonas de estudio y padrón de pozos}
 % Sofi. docs/DATASET.md, ADR-0006, data/zonas_estudio.json.
-\pend{Padrón de pozos de la Secretaría de Energía (Capítulo IV, CC-BY-4.0); agrupación de pozos en locaciones a 60~m;
-locación nueva (primer pozo entre julio de 2019 y diciembre de 2023); Zona Añelo (4$\times$4 bloques) y zona externa;
-splits por bloque (train, val, test\_anelo, test\_externo) para evitar fuga espacial.}
+La referencia de todo el trabajo es el padrón de pozos de la Secretaría de Energía~\cite{padron}, que da
+para cada pozo la formación, la operadora, las coordenadas de la boca de pozo y la fecha de inicio de
+perforación. Nos quedamos con los 3.453 pozos no convencionales de Vaca Muerta y los agrupamos en
+\textbf{locaciones}: pozos a menos de 60~m entre sí, ya que en una misma locación las bocas están a unos 10~m.
+Quedan 1.204 locaciones. Como fecha de cada locación usamos el inicio de perforación de su primer pozo, y
+llamamos \textbf{locación nueva} a la que tiene ese primer pozo entre julio de 2019 y diciembre de 2023: el
+archivo de imágenes arranca en enero de 2019, y así cada una tiene al menos seis meses de imágenes previas.
+
+Trabajamos en dos zonas (Fig.~\ref{fig:zonas}). La \textbf{Zona Añelo}, de unos 30$\times$33~km, es el núcleo
+de la actividad (Loma Campana, Bandurria Sur, La Amarga Chica) y casi toda de YPF: 329 de sus 392 locaciones.
+La \textbf{Zona externa}, de un tamaño parecido y a unos 40~km al sudoeste (Fortín de Piedra, Aguada Pichana Este,
+La Calera), es de Tecpetrol, Total y Pluspetrol. Si solo testeáramos en Añelo, el modelo podría estar
+aprendiendo la forma de construir de una sola empresa.
+
+Los conjuntos no se arman al azar. Dos recortes vecinos son casi iguales, así que repartirlos entre
+entrenamiento y test inflaría las métricas. Por eso dividimos la Zona Añelo en una grilla de 4$\times$4
+bloques de unos 7,5~km de lado y asignamos \textbf{cada bloque entero} a \texttt{train}, \texttt{val} o
+\texttt{test\_anelo}, buscando un reparto cercano a 70/10/20 en cantidad de locaciones. La Zona externa entera
+es \texttt{test\_externo} y nunca se usa para entrenar ni para elegir hiperparámetros. Quedan 71 locaciones
+nuevas en \texttt{train}, 18 en \texttt{val}, 32 en \texttt{test\_anelo} y 51 en \texttt{test\_externo}
+(172 en total).
 
 \begin{figure}[t]
 \centering
-\figpend{Figura: mapa de las dos zonas con los bloques coloreados por split y las locaciones nuevas}
-\caption{\pend{Zonas de estudio, bloques y splits.}}
+\IfFileExists{figuras/zonas.png}{\includegraphics[width=\columnwidth]{zonas.png}}%
+{\figpend{Figura: mapa de las dos zonas con los bloques coloreados por split y las locaciones nuevas}}
+\caption{Zonas de estudio. Cada bloque entero va a un conjunto; los puntos negros son las locaciones nuevas
+(primer pozo entre julio de 2019 y diciembre de 2023, sin las preexistentes).}
 \label{fig:zonas}
 \end{figure}
 
 \subsection{Imágenes mensuales}
 % Sofi. ADR-0010, src/vmseg/gee.py y exportar.py.
-\pend{Google Earth Engine; mediana mensual de píxeles despejados con Cloud Score+; enero de 2019 a diciembre de 2023;
-meses nublados o con pocas observaciones despejadas.}
+Las imágenes las generamos en Google Earth Engine a partir de la colección de reflectancia de superficie de
+Sentinel-2. Para cada zona y cada mes de enero de 2019 a diciembre de 2023 calculamos la \textbf{mediana} de
+los píxeles despejados del mes, enmascarando las nubes y sus sombras con Cloud Score+~\cite{pasquarella2023}
+(umbral de 0,60), que es el procedimiento estándar del catálogo de Earth Engine. Cada imagen tiene las seis
+bandas a 10~m por píxel, en UTM 19 sur. Son 120 imágenes (60 meses por zona), con entre 11 y 28 escenas por mes.
+
+Para cada mes registramos qué porcentaje de la zona tiene al menos una observación despejada y cuántas
+observaciones despejadas tiene el píxel peor cubierto. Ningún mes quedó con huecos, pero en 8 (4 por zona,
+casi todos de invierno) algún píxel tiene menos de tres observaciones, y con una o dos la mediana puede dejar
+pasar una sombra o una bruma. A esos meses los marcamos como de \emph{pocas observaciones}: no se usan en los
+pares sin cambio y, en los pares con locación, quien etiqueta lo ve en una nota.
 
 \subsection{Pares y etiquetado}
+\label{sec:pares}
 % Sofi. docs/METODO.md "Encuadres y pares", docs/VALIDACION.md.
-\pend{Encuadres de 256$\times$256~px; positivos con T1 = mes de perforación $-6$ y T2 = $+1$; negativos con T2 = T1 + 7;
-máscaras propuestas con SAM sobre T2 y caída de NDVI; revisión rápida y corrección en QGIS; correcciones de T1 a $-12$ o $-24$
-meses y locaciones preexistentes; positivos de otras formaciones en train y val.}
+Cada bloque se cubre con una grilla fija de 4$\times$4 \textbf{encuadres} de 256$\times$256 píxeles
+(2,56~km de lado), solapados entre sí y sin cruzar el borde del bloque: 256 en la Zona Añelo y 192 en la Zona
+externa. La unidad que se etiqueta y que recibe el modelo es un \textbf{par}: un encuadre en dos imágenes
+mensuales, una antes (T1) y otra después (T2). La máscara del par marca solo lo que \emph{apareció} entre las
+dos fechas; lo que ya estaba en T1 es fondo. Los caminos quedan afuera: a 10~m por píxel son demasiado finos.
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+  \item \textbf{Positivos.} Uno por cada locación nueva, en el encuadre que la contiene, con T1 seis meses
+  antes del inicio de perforación y T2 un mes después. Los desfasajes salen de una revisión manual previa, en
+  la que las locaciones aparecían entre unos días y cuatro meses y medio antes del pozo. Cuando dos locaciones
+  dan el mismo par queda uno solo, así que las 172 locaciones nuevas dan 168 pares.
+  \item \textbf{Negativos.} Encuadres sin ningún pozo nuevo del padrón completo (de cualquier formación) entre
+  T1 y seis meses después de T2. Para que la distancia entre fechas no delate si hay cambio, T2 es T1 más siete
+  meses, como en los positivos; así T1 y T2 caen siempre en estaciones distintas y el modelo aprende que la
+  humedad del suelo o la luz no son una locación. Son 130, como máximo uno por encuadre, repartidos entre los
+  conjuntos en proporción a los positivos.
+\end{itemize}
+
+Las máscaras no se dibujan desde cero. Primero las propone SAM~\cite{kirillov2023}, mediante la librería
+\texttt{segment-geospatial}~\cite{wu2023}, sobre la imagen T2 entera, con el centro de cada locación nueva
+del padrón como clic: en una prueba con 20 locaciones, la imagen entera dio 20 contornos correctos y una ventana
+de 640~m solo 13. OpenStreetMap~\cite{osm} no tiene polígonos de locaciones en la zona, así que no lo usamos.
+Después, cada una de nosotras validó los pares de sus bloques (unos cien cada una). Primero hicimos una revisión
+rápida de T1, T2 y la resta de NDVI con la propuesta superpuesta, para aceptar o mandar a corregir cada par, y
+después corregimos los marcados en QGIS: ajustar bordes, borrar lo que ya estaba en T1 y agregar las locaciones
+nuevas que SAM no recibió, incluidas las de pozos convencionales o de otras formaciones, que se ven igual desde
+el satélite.
+
+La validación también corrigió fechas. Si la locación ya se veía en T1, el par se rearmó con T1 doce meses
+antes, o veinticuatro si con doce todavía se veía. Si ya estaba desmontada en enero de 2019, la locación es
+\textbf{preexistente}: un error del padrón, porque el primer pozo registrado no es el primero de la locación,
+y el par sale del dataset. Estas locaciones también quedan fuera del backtesting.
+
+Por último, como con las reglas anteriores ya no quedaban locaciones de Vaca Muerta sin par, sumamos a
+\texttt{train} y \texttt{val} 12 positivos de locaciones nuevas de otras formaciones (Centenario y Lotena), a
+más de 100~m de toda locación de Vaca Muerta. No los sumamos a los test, para que el backtesting siga siendo solo
+sobre Vaca Muerta.
 
 \subsection{Modelos}
 % Agus. src/vmseg/siamesa.py, docs/METODO.md (tabla de los 6 modelos).
@@ -230,33 +343,50 @@ primera detección (dos meses seguidos); anticipación respecto del inicio de pe
 
 \subsection{Dataset}
 % Sofi. data/indice_pares.csv, data/correcciones_pares.csv. Acuerdo: Bian (#19).
-\pend{Pares por split (tabla); correcciones de la validación (cuántos a $-12$, $-24$ y preexistentes); acuerdo entre etiquetadoras (IoU, #19).}
+El dataset final tiene \textbf{294 pares validados}: 164 con locación nueva y 130 sin cambio
+(Tabla~\ref{tab:dataset} y Fig.~\ref{fig:ejemplos_dataset}). De los 180 positivos armados (168 de Vaca Muerta
+y 12 de otras formaciones), la validación corrió T1 a doce meses antes en 19 pares y a veinticuatro en 10, y
+sacó 16 por locación preexistente. En esos 29 pares corridos (uno de cada seis positivos) la locación ya se veía
+seis meses antes del inicio de perforación: una primera señal de que la anticipación que buscamos medir existe
+y en algunos casos supera el medio año. Además, 15 locaciones del padrón quedaron corregidas: 12 preexistentes y 3 que la
+agrupación a 60~m había partido en dos.
 
 \begin{table}[t]
 \centering
-\caption{\pend{Pares validados por split.}}
+\caption{Pares validados por conjunto.}
 \label{tab:dataset}
 \small
 \begin{tabular}{@{}lrrr@{}}
 \toprule
-Split & Positivos & Negativos & Total \\
+Conjunto & Positivos & Negativos & Total \\
 \midrule
-train & \pend{75} & \pend{54} & \pend{129} \\
-val & \pend{16} & \pend{14} & \pend{30} \\
-test\_anelo & \pend{28} & \pend{24} & \pend{52} \\
-test\_externo & \pend{45} & \pend{38} & \pend{83} \\
+train & 75 & 54 & 129 \\
+val & 16 & 14 & 30 \\
+test\_anelo & 28 & 24 & 52 \\
+test\_externo & 45 & 38 & 83 \\
 \midrule
-Total & \pend{164} & \pend{130} & \pend{294} \\
+Total & 164 & 130 & 294 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\figpend{Figura: ejemplos de pares (T1, T2, máscara) con y sin locación}
-\caption{\pend{Ejemplos del dataset.}}
+\IfFileExists{figuras/ejemplos_dataset.png}{\includegraphics[width=0.85\textwidth]{ejemplos_dataset.png}}%
+{\figpend{Figura: ejemplos de pares (T1, T2, máscara) con y sin locación}}
+\caption{Ejemplos del dataset. Cada fila es un par: T1 y T2 en color natural, la caída del NDVI entre las dos
+fechas (blanco: se perdió vegetación) y la máscara validada (rojo: locación nueva). Arriba, un positivo con dos
+locaciones nuevas; el camino nuevo que llega a ellas no se marca. Abajo, un negativo con T1 en verano y T2 en
+invierno: hay locaciones, pero ya estaban en T1.}
 \label{fig:ejemplos_dataset}
-\end{figure}
+\end{figure*}
+
+Para estimar el ruido de las etiquetas, 10 pares (7 positivos y 3 negativos) los validó una segunda persona,
+en rotación, partiendo de la misma propuesta de SAM. En 9 de los 10 las dos validaciones coinciden píxel a
+píxel; la única diferencia es un par en el que una de nosotras agregó a mano locaciones nuevas (unas 9~ha) que SAM
+no había propuesto y la otra no marcó (IoU 0,36). El IoU de locación entre etiquetadoras es de 0,91 en promedio por par y de 0,75 sobre
+todos los píxeles juntos. Este acuerdo está anclado en SAM, porque las dos validaciones parten de la misma
+propuesta, así que es un techo optimista: las diferencias aparecen en lo que SAM no marcó.
 
 \subsection{Elección de la pérdida}
 % Agus. resultados/kfold/perdidas.md.
@@ -306,28 +436,58 @@ encoders preentrenados en imágenes satelitales o con DINOv3.}
 
 % ------------------------------------------------------------------ referencias
 
-\begin{thebibliography}{9}
+\begin{thebibliography}{99}
 
 \bibitem{ramachandran2024}
 N.~Ramachandran \emph{et al.}, ``Deep learning for detecting and characterizing oil and gas well pads in satellite imagery,''
-\emph{Nature Communications}, vol.~15, 2024. doi: 10.1038/s41467-024-50334-9.
+\emph{Nature Communications}, vol.~15, art.~7036, 2024. doi: 10.1038/s41467-024-50334-9.
 
 \bibitem{ronneberger2015}
 O.~Ronneberger, P.~Fischer y T.~Brox, ``U-Net: Convolutional Networks for Biomedical Image Segmentation,''
 en \emph{MICCAI}, 2015.
 
+\bibitem{daudt2018oscd}
+R.~Caye Daudt, B.~Le Saux, A.~Boulch e Y.~Gousseau, ``Urban change detection for multispectral earth
+observation using convolutional neural networks,'' en \emph{IGARSS}, 2018.
+
+\bibitem{daudt2018siam}
+R.~Caye Daudt, B.~Le Saux y A.~Boulch, ``Fully convolutional siamese networks for change detection,''
+en \emph{ICIP}, 2018.
+
 \bibitem{padron}
-Secretaría de Energía de la Nación, ``Producción de petróleo y gas por pozo (Capítulo IV),'' datos.gob.ar, licencia CC-BY-4.0.
-\pend{fecha de consulta}
+Secretaría de Energía de la Nación, ``Producción de petróleo y gas por pozo (Capítulo IV),'' datos.gob.ar,
+licencia CC-BY-4.0. Consultado en noviembre de 2026.
+
+\bibitem{drusch2012}
+M.~Drusch \emph{et al.}, ``Sentinel-2: ESA's optical high-resolution mission for GMES operational services,''
+\emph{Remote Sensing of Environment}, vol.~120, pp.~25--36, 2012. Imágenes: Copernicus Sentinel-2 (ESA),
+procesadas en Google Earth Engine.
+
+\bibitem{pasquarella2023}
+V.~J.~Pasquarella \emph{et al.}, ``Comprehensive quality assessment of optical satellite imagery using weakly
+supervised video learning,'' en \emph{CVPR Workshops}, 2023. doi: 10.1109/CVPRW59228.2023.00206.
+
+\bibitem{rouse1974}
+J.~W.~Rouse \emph{et al.}, ``Monitoring vegetation systems in the Great Plains with ERTS,'' en \emph{Third
+ERTS Symposium}, NASA SP-351, 1974.
+
+\bibitem{zha2003}
+Y.~Zha, J.~Gao y S.~Ni, ``Use of normalized difference built-up index in automatically mapping urban areas
+from TM imagery,'' \emph{International Journal of Remote Sensing}, vol.~24, n.~3, pp.~583--594, 2003.
+
+\bibitem{rikimaru2002}
+A.~Rikimaru, P.~S.~Roy y S.~Miyatake, ``Tropical forest cover density mapping,'' \emph{Tropical Ecology},
+vol.~43, n.~1, pp.~39--47, 2002.
+
+\bibitem{kirillov2023}
+A.~Kirillov \emph{et al.}, ``Segment Anything,'' en \emph{ICCV}, 2023.
+
+\bibitem{wu2023}
+Q.~Wu y L.~P.~Osco, ``samgeo: A Python package for segmenting geospatial data with the Segment Anything
+Model (SAM),'' \emph{Journal of Open Source Software}, vol.~8, n.~89, art.~5663, 2023.
 
 \bibitem{osm}
-\pend{OpenStreetMap: qué se usó y cita (© colaboradores de OpenStreetMap, ODbL).}
-
-\bibitem{sentinel}
-\pend{Copernicus Sentinel-2 y Cloud Score+ (Google Earth Engine).}
-
-\bibitem{sam}
-\pend{A.~Kirillov \emph{et al.}, ``Segment Anything,'' ICCV, 2023 (verificar).}
+Colaboradores de OpenStreetMap, \url{https://www.openstreetmap.org}, licencia ODbL.
 
 \end{thebibliography}
 
