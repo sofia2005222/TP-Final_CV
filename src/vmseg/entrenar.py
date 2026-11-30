@@ -8,10 +8,10 @@ from typing import Tuple
 
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
 from tqdm import tqdm
 
 from vmseg.config import TrainingConfig
+from vmseg.perdidas import PerdidaSegmentacion
 from vmseg.recorte import SIN_ETIQUETA
 
 # negrita para los números en la terminal
@@ -61,6 +61,8 @@ def train(
     status = f"Train:\t{bold}Epoch: {epoch_idx}/{total_epochs}{reset}"
     prog_bar = tqdm(train_loader, bar_format='{l_bar}{bar:10}{r_bar}{bar:-10b}')
     prog_bar.set_description(status)
+    # la misma pérdida en train y en validación (ver vmseg.perdidas)
+    criterio = PerdidaSegmentacion(train_config.perdida, train_config.pesos_clases).to(train_config.device)
 
     for data, target in prog_bar:
 
@@ -73,8 +75,7 @@ def train(
         # paso hacia adelante: la salida es (B, num_classes, H, W)
         output = model(data)
 
-        # cross entropy por píxel, ignorando los píxeles sin etiqueta
-        loss = F.cross_entropy(output, target, ignore_index=SIN_ETIQUETA)
+        loss = criterio(output, target)
 
         # calculo los gradientes (backpropagation)
         loss.backward()
@@ -123,6 +124,8 @@ def validate(
     status = f"Valid:\t{bold}Epoch: {epoch_idx}/{total_epochs}{reset}"
     prog_bar = tqdm(valid_loader, bar_format='{l_bar}{bar:10}{r_bar}{bar:-10b}')
     prog_bar.set_description(status)
+    # la misma pérdida en train y en validación (ver vmseg.perdidas)
+    criterio = PerdidaSegmentacion(train_config.perdida, train_config.pesos_clases).to(train_config.device)
 
     for data, target in prog_bar:
 
@@ -133,8 +136,7 @@ def validate(
         with torch.no_grad():
             output = model(data)
 
-        # cross entropy por píxel, ignorando los píxeles sin etiqueta
-        valid_loss = F.cross_entropy(output, target, ignore_index=SIN_ETIQUETA).item()
+        valid_loss = criterio(output, target).item()
 
         # clase predicha en cada píxel
         pred_idx = output.argmax(dim=1)
@@ -184,31 +186,31 @@ def main(
 
         train_loss, train_miou, iter_losses = train(train_config, model, optimizer, train_loader,
                                                     epoch + 1, train_config.epochs, num_classes)
-
-        val_loss, val_miou = validate(train_config, model, valid_loader,
-                                      epoch + 1, train_config.epochs, num_classes)
-
         print(f"\n{bold}Train Loss: {train_loss:.4f}{reset}   {bold}Train mIoU: {train_miou:.4f}{reset}")
-        print(f"{bold}Val Loss:   {val_loss:.4f}{reset}   {bold}Val mIoU:   {val_miou:.4f}{reset}")
-
         iter_train_loss += iter_losses
         epoch_train_loss.append(train_loss)
         epoch_train_miou.append(train_miou)
-        epoch_valid_loss.append(val_loss)
-        epoch_valid_miou.append(val_miou)
 
-        # si hay scheduler, baja el learning rate cuando la loss de validación se estanca
+        # el modelo final se entrena sin validación (valid_loader=None)
+        if valid_loader is not None:
+            val_loss, val_miou = validate(train_config, model, valid_loader,
+                                          epoch + 1, train_config.epochs, num_classes)
+            print(f"{bold}Val Loss:   {val_loss:.4f}{reset}   {bold}Val mIoU:   {val_miou:.4f}{reset}")
+            epoch_valid_loss.append(val_loss)
+            epoch_valid_miou.append(val_miou)
+
+        # si hay scheduler, baja el learning rate cuando la loss se estanca
+        # (la de validación; sin validación, la de train)
         if scheduler is not None:
             old_lr = optimizer.param_groups[0]['lr']
-            scheduler.step(val_loss)
+            scheduler.step(val_loss if valid_loader is not None else train_loss)
             new_lr = optimizer.param_groups[0]['lr']
             if new_lr < old_lr:
                 print(f"lr {old_lr:.6f} -> {new_lr:.6f}")
 
         # guardo el mejor modelo según el mIoU de validación
-        score = val_miou
-        if score > best_score:
-            best_score = score
+        if valid_loader is not None and val_miou > best_score:
+            best_score = val_miou
             print(f"\nModel Improved... Saving Model ... ", end="")
             best_weights = copy.deepcopy(model.state_dict())
             torch.save(model.state_dict(), os.path.join(ckpt_dir, "best.pt"))
@@ -218,8 +220,12 @@ def main(
 
     print(f"Total time: {(time.time() - t_begin):.2f}s, Best Score: {best_score:.3f}")
 
-    # cargo los pesos del mejor modelo
-    model.load_state_dict(best_weights)
+    if valid_loader is None:
+        # sin validación no hay "mejor época": me quedo con los pesos de la última
+        torch.save(model.state_dict(), os.path.join(ckpt_dir, "final.pt"))
+    else:
+        # cargo los pesos del mejor modelo
+        model.load_state_dict(best_weights)
 
     history = dict(
         model=model,
@@ -235,7 +241,7 @@ def main(
     return history
 
 def guardar_curvas(history, ruta):
-    """Guarda como imagen las curvas de entrenamiento: loss por iteración y, por época, loss y mIoU."""
+    """Guarda como imagen las curvas de entrenamiento: loss por iteración y, por época, loss e IoU de locación."""
     import matplotlib.pyplot as plt
 
     fig, axes = plt.subplots(1, 3, figsize=(18, 4))
@@ -252,7 +258,7 @@ def guardar_curvas(history, ruta):
 
     axes[2].plot(history["train_miou"], "-o", label="train")
     axes[2].plot(history["valid_miou"], "-o", label="val")
-    axes[2].set_title("mIoU (locación y pileta)")
+    axes[2].set_title("IoU de locación")
     axes[2].set_xlabel("Epoch")
     axes[2].legend()
 
