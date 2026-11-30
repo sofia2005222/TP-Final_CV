@@ -1,0 +1,29 @@
+id,tipo,area,cy,cx,toca_borde,split,categoria,comentario
+anelo_b03_e8_769,FN,71,83,17,False,test_anelo,A_borde,locación cortada por el borde izquierdo; el modelo marca 2 px
+anelo_b03_e8_769,FP,2,81,15,False,test_anelo,A_borde,"pedazo de la locación perdida, en el borde"
+anelo_b03_e8_769,FP,2,85,20,False,test_anelo,A_borde,"pedazo de la locación perdida, en el borde"
+anelo_b10_e10_neg,FP,155,174,239,False,test_anelo,B_nieve_nubes,nube o nieve al final de un camino (diciembre)
+anelo_b10_e5_652,FP,98,99,148,False,test_anelo,C_cambio_real,instalación chica nueva con camino (más chica que una locación; dudoso)
+anelo_b12_e1_neg,FP,49,220,248,False,test_anelo,B_nieve_nubes,nieve en T2 (julio)
+anelo_b12_e13_neg,FP,678,74,241,False,test_anelo,B_nieve_nubes,nieve en T2 (septiembre)
+anelo_b12_e3_neg,FP,40,70,224,False,test_anelo,B_nieve_nubes,nieve en T2 (octubre)
+anelo_b12_e3_neg,FP,18,224,232,False,test_anelo,B_nieve_nubes,nieve en T2 (octubre)
+anelo_b12_e6_neg,FP,186,160,107,False,test_anelo,B_nieve_nubes,nieve en T2 (junio)
+anelo_b12_e6_neg,FP,36,219,88,False,test_anelo,B_nieve_nubes,nieve en T2 (junio)
+anelo_b14_e2_837,FN,28,43,0,True,test_anelo,A_borde,franja de 28 px de una locación cortada por el borde
+anelo_b15_e3_871,FP,19,48,4,False,test_anelo,A_borde,locación nueva que asoma por el borde y no es la del par
+externa_b05_e1_825,FP,218,191,245,False,test_externo,D_partida,la locación se predice partida en dos: un pedazo no empareja
+externa_b05_e4_895,FP,381,190,221,False,test_externo,D_partida,la locación se predice partida en dos: un pedazo no empareja
+externa_b06_e3_832,FP,29,96,193,False,test_externo,C_cambio_real,camino nuevo entre tres locaciones nuevas
+externa_b08_e12_648,FN,426,209,116,False,test_externo,F_error_etiqueta,la locación ya se ve en T1 con el mismo tamaño: debería ser fondo
+externa_b08_e13_664,FP,387,24,145,False,test_externo,C_cambio_real,locación que ya existía en T1 y cambió de aspecto
+externa_b08_e13_neg,FP,13,175,148,False,test_externo,C_cambio_real,obra temprana: terminación de caminos donde va a empezar una locación
+externa_b08_e13_neg,FP,22,181,148,False,test_externo,C_cambio_real,obra temprana: terminación de caminos donde va a empezar una locación
+externa_b09_e14_674,FN,297,48,15,False,test_externo,E_poco_contraste,camino en T1 y locación en T2 con poco contraste
+externa_b10_e14_887,FN,331,239,134,False,test_externo,E_poco_contraste,locación de poco contraste en T2 (¿sin ripio todavía?)
+externa_b10_e14_891,FN,175,236,4,True,test_externo,A_borde,locación cortada por el borde inferior izquierdo
+externa_b10_e14_891,FP,30,238,8,False,test_externo,A_borde,"pedazo de la locación perdida, en el borde"
+externa_b11_e0_778,FP,4,173,7,False,test_externo,A_borde,cambio que asoma por el borde izquierdo (4 px)
+externa_b11_e15_neg,FP,115,164,240,False,test_externo,C_cambio_real,pileta o instalación existente que se llenó de agua
+externa_b11_e7_neg,FN,180,251,133,True,test_externo,A_borde,locación cortada por el borde inferior
+externa_b11_e7_neg,FP,12,251,132,False,test_externo,A_borde,"pedazo de la locación perdida, en el borde"
