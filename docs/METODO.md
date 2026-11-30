@@ -25,6 +25,12 @@
    - **Principal:** red siamesa estilo FC-Siam-diff (Daudt et al., 2018). Un mismo encoder de `segmentation_models_pytorch`, preentrenado en ImageNet, procesa T1 y T2 por separado; el decoder recibe la diferencia de las representaciones de cada nivel y predice la máscara.
    - **Línea de base:** U-Net con fusión temprana. Las dos fechas se apilan como canales (6 + 6) en una sola entrada.
    - Modos del encoder para H2: desde cero, encoder congelado y fine-tuning. En el modo "encoder congelado" la **primera capa siempre se entrena**, con 3 y con 6 bandas: los pesos de los canales que no son RGB se inicializan con el promedio de los de RGB y el resto del encoder queda congelado. Así la comparación de H1 en ese modo es justa.
+   - **Clases:** el modelo predice **2 clases**, fondo y locación. Las piletas se siguen marcando en las máscaras, pero al entrenar y evaluar se cuentan como locación (`num_classes=2`), porque se pintan sobre la locación y casi no se marcaron al validar.
+   - **Pérdida:** cross entropy + Dice (`src/vmseg/perdidas.py`), por el desbalance (la locación es ~0,3 % de los píxeles). Se eligió con K-fold entre CE con pesos, CE + Dice, CE + Lovász y CE + Dice + Lovász ([resultados/kfold/perdidas.md](../resultados/kfold/perdidas.md)).
+   - **Entrenamiento:** AdamW con lr `1e-3`, `ReduceLROnPlateau` (factor 0,5, paciencia 5), batch 8, 50 épocas. Aumento de datos: giros y rotaciones de 90°, iguales para T1, T2 y la máscara, sin cambios de brillo ni color (no alteran los valores físicos de las bandas). Cada canal se estandariza con la media y el desvío de los pares de entrenamiento.
+   - **Comparación con K-fold por bloques:** train + val (159 pares) se reparte en 5 folds, con cada bloque entero en un solo fold (`asignar_folds` en `src/vmseg/dataset_pares.py`, `src/vmseg/kfold.py`). Se reporta el IoU de locación en validación como media ± desvío de los 5 folds. Los dos test no se usan para elegir nada.
+   - **Modelo final:** el mejor se vuelve a entrenar con los 159 pares, sin validación, durante la mediana de las mejores épocas de sus folds (`entrenar_final`, `notebooks/entrenar_final.ipynb`). Se guarda con la media y el desvío de normalización (`final.json`) en `gs://vmseg-imagenes/modelos/final/`. Es el que se evalúa en test y se usa en el backtesting.
+   - **Post-procesamiento propuesto:** descartar los objetos predichos de menos de 50 px (0,5 ha). El umbral sale de train + val (toda locación entera en el recorte tiene al menos 56 px) y saca la mayoría de las falsas alarmas sin perder locaciones ([resultados/errores/errores.md](../resultados/errores/errores.md)).
 5. **Evaluación:** IoU y F1 por clase, matriz de confusión a nivel píxel, precisión y recall por objeto, ejemplos buenos/malos, comparación test Añelo vs. test externo (detalle en [EVALUACION.md](EVALUACION.md)).
 6. **Despliegue / backtesting:** para cada mes *m* de 2019–2023 se corre el modelo sobre el par (*m* − 6, *m*) de las imágenes mensuales. Se busca la primera detección de cada locación nueva de `test_anelo` y `test_externo` (nunca de `train` ni `val`, que el modelo ya vio) y se compara con `fecha_primer_pozo` (inicio de perforación). Métricas, por zona: % de locaciones detectadas a tiempo, detectadas tarde y nunca detectadas, y **meses de anticipación** (mediana sobre todas las detectadas, incluidas las negativas). Criterios en [EVALUACION.md](EVALUACION.md).
 
@@ -63,16 +69,21 @@ Entrenamientos, en orden de prioridad (si falta tiempo, se recortan de abajo hac
 | 5 | Siamesa | 6 bandas | Desde cero | H2 |
 | 6 | Siamesa | 6 bandas | Congelado | H2 |
 
+**Resultados** (detalle en [resultados/kfold/modelos.md](../resultados/kfold/modelos.md), [resultados/test/test.md](../resultados/test/test.md) y [resultados/errores/errores.md](../resultados/errores/errores.md)):
+- En el K-fold los 6 modelos dan entre 0,759 y 0,775 de IoU de locación, sin diferencias significativas. **H1 y H2 no se pueden distinguir con este tamaño de dataset.** Se eligió el modelo 1 (mejor media y más estable).
+- En test, la siamesa da IoU 0,77 en Añelo y 0,80 en la zona externa y encuentra el 95 % y el 93 % de las locaciones nuevas. **H3 no se cumple:** no empeora en la zona externa. **H4 se cumple en la zona externa:** la siamesa supera a la fusión temprana por 0,08 (significativo); en Añelo empatan.
+
 ## Fuera de alcance (por ahora)
 
 Quedan como trabajo futuro, para no sobredimensionar el TP:
 - Segmentar una sola fecha (el enfoque original, ver [ADR-0011](adr/0011-modelo-bitemporal-siames.md)).
 - ChangeFormer y otros modelos de detección de cambios con transformers.
 - Pérdida robusta a ruido de etiqueta (pensada para etiquetas débiles).
-- Preentrenamiento con el Alberta Wells Dataset o con encoders preentrenados sobre Sentinel-2.
+- Preentrenamiento con el Alberta Wells Dataset o con encoders preentrenados sobre Sentinel-2 o con DINOv3 (requieren pasar de ResNet a un ViT y adaptar el decoder y los canales). ImageNet no ayudó frente a entrenar desde cero.
+- Predecir con ventanas superpuestas: el error más común del modelo son las locaciones cortadas por el borde del recorte ([resultados/errores/errores.md](../resultados/errores/errores.md)).
 - Comparación con el modelo de ESRI ("Well Pad Detection – Permian Basin"), que requiere ArcGIS.
 - SAM como línea de base: se usa solo para armar máscaras propuestas.
 
-## Acuerdo entre etiquetadoras
+## Acuerdo al etiquetar
 
-Se eligen 10 pares y cada uno se valida dos veces: la dueña del bloque y otra persona, en rotación (Sofi → Agus → Bian → Sofi). El IoU entre las dos validaciones es el techo realista del modelo.
+Se eligen 10 pares y cada uno se valida dos veces: la dueña del bloque y otra persona, en rotación (Sofi → Agus → Bian → Sofi). El IoU entre las dos validaciones es el techo realista del modelo. Dio 0,752 por píxel (precisión 1,00 y recall 0,90 por objeto; [resultados/test/test.md](../resultados/test/test.md)): el modelo final queda en ese mismo nivel. Es una referencia frágil, porque son pocos pares y el total lo baja casi solo uno.
