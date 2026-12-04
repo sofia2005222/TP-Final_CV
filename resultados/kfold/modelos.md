@@ -1,8 +1,10 @@
-# Comparación de los 6 modelos (#20)
+# Comparación de los seis modelos
 
-Corrida del 2026-11-27, con el dataset cerrado (294 pares validados). Los 6 modelos usan la misma validación cruzada por bloques: train + val (159 pares, 91 con locación nueva) repartidos en 5 folds de 31 a 33 pares, con cada bloque entero en un solo fold (`asignar_folds`). Todos se entrenan igual: CE + Dice (elegida en `perdidas.md`), 50 épocas, AdamW con lr `1e-3`, `ReduceLROnPlateau` (factor 0,5, paciencia 5), batch 8, giros y rotaciones de 90°. Los dos test no se usan. Notebook: `notebooks/entrenar_kfold.ipynb`.
+**Objetivo.** Poner a prueba las hipótesis H1 (bandas), H2 (transfer learning) y H4 (arquitectura) y elegir el modelo final.
 
-Métrica: IoU de locación en el fold de validación, en la mejor época y como promedio de las últimas 10 épocas (más estable). Se reporta media ± desvío de los 5 folds.
+**Configuración.** Dataset final (294 pares validados). Validación cruzada por bloques sobre `train` + `val` (159 pares, 91 con locación nueva): 5 folds de 31 a 33 pares, con cada bloque entero en un solo fold. Los seis modelos se entrenan igual: CE + Dice (ver `perdidas.md`), 50 épocas, AdamW (lr 10⁻³), `ReduceLROnPlateau` (factor 0,5, paciencia 5), batch 8, giros y rotaciones de 90°. Los conjuntos de test no se usan. Notebook: `notebooks/entrenar_kfold.ipynb`.
+
+**Métrica.** IoU de la clase locación en el fold de validación, en la mejor época y como promedio de las últimas 10 épocas (más estable). Se reporta media ± desvío de los 5 folds.
 
 ## Resultados
 
@@ -15,7 +17,7 @@ Métrica: IoU de locación en el fold de validación, en la mejor época y como 
 | 5 | Siamesa | 6 bandas | Desde cero | 0,759 ± 0,052 | 0,731 ± 0,052 | 32, 44, 37, 49, 39 |
 | 6 | Siamesa | 6 bandas | ImageNet, congelado | 0,760 ± 0,063 | 0,734 ± 0,056 | 33, 44, 30, 47, 25 |
 
-IoU val (mejor época) por fold. Cada fold es el mismo conjunto de pares en los seis modelos, así que se pueden comparar fila por fila:
+IoU de validación (mejor época) por fold. Los folds son los mismos en los seis modelos, así que las filas se comparan directamente:
 
 | Fold | Bloques | Pares val (con locación) | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|---|---|
@@ -25,18 +27,18 @@ IoU val (mejor época) por fold. Cada fold es el mismo conjunto de pares en los 
 | 3 | 11, 13 | 31 (17) | 0,804 | 0,765 | 0,798 | 0,803 | 0,801 | 0,800 |
 | 4 | 2, 7, 8 | 33 (17) | 0,816 | 0,825 | 0,803 | 0,823 | 0,803 | 0,801 |
 
-Los folds no son los mismos que en `perdidas.md`: con los pares nuevos cambió la repartición de bloques. Por eso el modelo 1 da 0,775 acá y 0,787 allá.
+Los folds no coinciden con los de `perdidas.md`: con el dataset final cambió el reparto de bloques. Por eso el modelo 1 da 0,775 acá y 0,787 allá.
 
-## Conclusión
+## Conclusiones
 
-- **El modelo 1 (siamesa, 6 bandas, fine-tuning) tiene la mejor media**, pero las diferencias con los otros cinco son chicas: de 0,012 a 0,016 de IoU, menos que el desvío entre folds (~0,05). Comparando fold por fold, el modelo 1 le gana a cada uno en 3 a 5 de los 5 folds, pero ninguna diferencia es significativa (t pareado con 4 grados de libertad entre 0,6 y 2,3; hace falta 2,78 para p < 0,05). **Con 159 pares no podemos separar a los 6 modelos.**
+- **El modelo 1 (siamesa, 6 bandas, fine-tuning) tiene la mejor media**, pero las diferencias con los otros cinco son chicas: de 0,012 a 0,016 de IoU, menos que el desvío entre folds (~0,05). Comparando fold por fold, el modelo 1 le gana a cada uno en 3 a 5 de los 5 folds, pero ninguna diferencia es significativa (prueba *t* pareada con 4 grados de libertad: *t* entre 0,6 y 2,3, contra 2,78 necesario para *p* < 0,05). **Con 159 pares, los seis modelos no se pueden distinguir.**
 - **H4 (siamesa contra fusión temprana):** la siamesa queda arriba (+0,015, gana en 3 de 5 folds), pero dentro del ruido.
-- **H1 (bandas):** RGB llega a una media parecida, pero es el menos estable: tiene el peor promedio de las últimas 10 épocas (0,715 ± 0,074) y en el fold 2 su mejor época es la 6 y después cae a ~0,61. Agregar índices (modelo 4) ya no empeora como en la corrida preliminar (0,541 con val fijo y CE con pesos): con CE + Dice y más datos queda a la par de los demás. Lo que se veía antes era un problema de entrenamiento, no de los índices.
-- **H2 (transfer de ImageNet):** fine-tuning, desde cero y congelado dan casi lo mismo (0,775, 0,759, 0,760). Es coherente con lo que dijo el profe: ImageNet es otro dominio y aporta poco con imágenes multiespectrales.
-- **El fold 0 (bloque 6) es el más difícil para todos** (0,65 a 0,69): es el fold con más locaciones (24 de 31 pares).
-- **Para el modelo final elegimos el modelo 1:** mejor media, mejor promedio de las últimas 10 y es la configuración base del proyecto. Se reentrena con los 159 pares durante 42 épocas (mediana de sus mejores épocas) y se evalúa en los test en el #21 (`resultados/test/test.md`).
+- **H1 (bandas):** RGB llega a una media parecida, pero es el menos estable: tiene el peor promedio de las últimas 10 épocas (0,715 ± 0,074), y en el fold 2 alcanza su mejor época en la 6 y después cae a ~0,61. Agregar índices (modelo 4) no cambia el resultado; como se calculan con las mismas bandas que ya recibe la red, no aportan información nueva. En una corrida preliminar con validación fija y CE con pesos los índices daban 0,541: aquella caída era inestabilidad del entrenamiento, no un efecto de los índices.
+- **H2 (transfer learning):** fine-tuning, desde cero y congelado dan casi lo mismo (0,775, 0,759 y 0,760). Es coherente con que ImageNet son fotos RGB de otro dominio: sus filtros aportan poco frente a imágenes multiespectrales vistas desde arriba.
+- **El fold 0 (bloque 6) es el más difícil para todos los modelos** (0,65 a 0,69): es el fold con más locaciones (24 de 31 pares).
+- **Modelo final: el modelo 1**, por tener la mejor media y el mejor promedio de las últimas 10 épocas. Se reentrena con los 159 pares durante 42 épocas (la mediana de sus mejores épocas) y se evalúa en los conjuntos de test (`resultados/test/test.md`).
 
 ## Archivos
 
 - `<modelo>/resultado.json`: configuración, media y desvío, y el resumen de cada fold.
-- `<modelo>/fold<i>/curvas.png`: loss por iteración, loss por época e IoU de locación por época.
+- `<modelo>/fold<i>/curvas.png`: pérdida por iteración, pérdida por época e IoU de locación por época.
