@@ -8,7 +8,7 @@ El informe completo está en [`informe/informe.tex`](informe/informe.tex), y el 
 
 Antes de perforar un pozo, la operadora desmonta un rectángulo de tierra, la **locación**, que se ve desde el satélite semanas o meses antes de la perforación. Queremos detectar automáticamente las locaciones **nuevas** en imágenes Sentinel-2 de Vaca Muerta y medir con cuánta anticipación respecto del inicio de perforación lo logramos.
 
-Los registros oficiales ubican cada pozo como un punto y con demora, así que ver la locación antes da información que todavía no está publicada. Eso sirve como **inteligencia de mercado**: a las empresas de servicios (fractura, arena, agua) les permite prever la demanda y salir a buscar clientes; a las operadoras, seguir la actividad de la competencia en las áreas vecinas; y a inversores, analistas y transportistas, anticipar la producción. El mismo modelo sirve además para el **monitoreo ambiental**, por ejemplo para inventariar la huella de la actividad o verificar la restauración de locaciones abandonadas. En la cuenca Permian (EE. UU.) ya se vende este tipo de alerta (*DirtWork Alert*, de Sourcewater); lo usamos solo como motivación, porque sus cifras no tienen revisión de pares.
+Los registros oficiales ubican cada pozo como un punto y con demora, así que ver la locación antes da información que todavía no está publicada. Eso sirve como **inteligencia de mercado**: a las empresas de servicios (fractura, arena, agua) les permite prever la demanda y salir a buscar clientes; a las operadoras, seguir la actividad de la competencia en las áreas vecinas; y a inversores, analistas y transportistas, anticipar la producción. En la cuenca Permian (EE. UU.) ya se vende este tipo de alerta (*DirtWork Alert*, de Sourcewater); lo usamos solo como motivación, porque sus cifras no tienen revisión de pares.
 
 **Formulación:** es un problema de **segmentación semántica de cambios** entre dos fechas.
 
@@ -151,7 +151,7 @@ Dice y Lovász optimizan directamente la superposición, así que no les afecta 
 | Añelo | 29 | 100 % | 72 % | 2 meses |
 | Externa | 47 | 94 % | 79 % | 2 meses |
 
-El modelo detecta las locaciones nuevas típicamente **unos 2 meses antes del inicio de perforación**. Los pocos casos que fallan parecen errores del padrón (una locación preexistente sin marcar y una ampliada).
+El modelo detecta las locaciones nuevas típicamente **unos 2 meses antes del inicio de perforación**. Los pocos casos que fallan parecen errores del padrón (una locación preexistente sin marcar y una ampliada). El backtesting deja además 395 detecciones sin registro; en una muestra al azar de 20, ninguna resultó una locación sin registrar: 14 son cambios naturales (bardas que se aclaran en invierno, ríos y embalses), 4 son otra infraestructura y 2 son errores.
 
 ## 7. Decisiones de diseño
 
@@ -159,7 +159,6 @@ Las decisiones que tomamos en el camino, con su porqué. Las alternativas descar
 
 | Decisión | Por qué |
 |---|---|
-| **Tema y enfoque: inteligencia de mercado**, no ambiental | El problema es real y local, los datos son abiertos y permite el ciclo completo (datos → modelo → evaluación → despliegue). Con el enfoque comercial, la métrica que importa es la **anticipación**, no solo la calidad de la segmentación; por eso el backtesting. Reemplaza la versión 1 del proyecto, centrada en el metano (tag `v1-metano`) |
 | **Backtesting histórico 2019–2023**, no detección en tiempo real | En tiempo real no habría contra qué validar. Con las fechas del padrón se puede medir qué porcentaje se detecta y con cuánta anticipación |
 | **Sentinel-2**, no imágenes pagas de alta resolución | Es gratis, tiene archivo desde 2017 y revisita cada 5 días; el backtesting necesita una serie mensual larga, que con Planet o Maxar no está a nuestro alcance. Neuquén es árido y tiene pocas nubes. Costo: una locación ocupa solo 5–25 píxeles y no se distinguen tanques |
 | **Google Earth Engine** para las imágenes | La mediana mensual con Cloud Score+ es un procedimiento estándar de su catálogo y teníamos créditos de Google Cloud. Planetary Computer obligaba a calcular la mediana en la máquina propia, y Copernicus Browser es manual (inviable para 60 meses × 2 zonas) |
@@ -169,11 +168,10 @@ Las decisiones que tomamos en el camino, con su porqué. Las alternativas descar
 | **Máscaras propuestas por SAM y validadas a mano**, en todos los splits | Los puntos del padrón solo indican dónde buscar, nunca son la etiqueta. La versión 1 entrenaba con etiquetas débiles (un disco alrededor de cada pozo), que no dan la forma de la locación |
 | **División espacial por bloques + zona de test externa** | Repartir al azar pondría encuadres casi iguales en train y test e inflaría las métricas. La zona externa, de otras operadoras, mide la generalización (H3) |
 | **Fecha de referencia: inicio de perforación**, no primera producción | La primera producción del padrón a veces aparece antes de que termine el pozo, lo que no tiene sentido físico: probablemente es el primer mes declarado en el sistema |
-| **Reescribir el código de cero** | Adaptar la versión 1 arrastraba supuestos que cambiaron (clases, etiquetas, splits, dimensión temporal). La v1 sigue disponible en el tag `v1-metano` |
 
 ## 8. Trabajo futuro
 
-Para la entrega final (issues del hito "Entrega final"): sumar **negativos difíciles** (salitrales, nieve, nubes) y reentrenar, y **predecir con ventanas superpuestas** para resolver las locaciones cortadas por el borde. Más adelante: encoders preentrenados en imágenes satelitales o DINOv3, otras cuencas y la comparación con el modelo de ESRI.
+Para la entrega final: sumar **negativos difíciles** (salitrales, nieve, nubes) y reentrenar, y **predecir con ventanas superpuestas** para resolver las locaciones cortadas por el borde. Más adelante: encoders preentrenados en imágenes satelitales o DINOv3, otras cuencas y la comparación con el modelo de ESRI.
 
 ## 9. Cómo correrlo
 

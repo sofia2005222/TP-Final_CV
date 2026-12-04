@@ -1,7 +1,7 @@
-# Backtesting (#26)
+# Backtesting 
 
 Modelo `modelo1_siamesa_6b_finetuning` corrido sobre el par (m − 6, m) de las imágenes mensuales, para m de 2019-07 a 2023-12 (paso 1).
-Zonas: anelo, externa. Reglas en `src/vmseg/backtesting.py` (#18). Notebook: `notebooks/backtesting.ipynb`.
+Zonas: anelo, externa. Reglas en `src/vmseg/backtesting.py`. Notebook: `notebooks/backtesting.ipynb`.
 
 ## Resumen
 
@@ -112,6 +112,7 @@ Lugares (manchas agrupadas a menos de 100 m) sin ningún pozo del padrón comple
 - `resumen.csv`, `casos_n2.csv`, `casos_n1.csv`, `capturas.csv`
 - `anticipacion.png`: distribución de la anticipación por zona (N = 2)
 - `detecciones_sin_registro.csv` y `muestra_para_revisar.csv` (20 al azar, para el #22)
+- `revision_sin_registro.csv`: la clasificación a ojo de esas 20
 
 ## Conclusiones
 
@@ -120,9 +121,9 @@ Lugares (manchas agrupadas a menos de 100 m) sin ningún pozo del padrón comple
 - **Una parte de las detecciones "a tiempo" llega justo.** El 72 % (Añelo) y el 79 % (zona externa) se detectan con al menos 1 mes de anticipación; el resto, el mismo mes en que empieza la perforación. Para el uso comercial, el número relevante es ese y no el 100 %.
 - **Las nubes no explican ninguna pérdida.** En las dos zonas no hay ningún mes nublado y los 54 meses del backtesting son válidos. 75 de las 76 locaciones tienen los 6 meses anteriores a la perforación con imagen válida; la restante es la 617, perforada en julio de 2019, el primer mes del backtesting.
 - **Los casos que fallan parecen problemas del padrón más que del modelo:**
-    - **648 (nunca, Tecpetrol):** es la misma locación cuya máscara de test está mal (`externa_b08_e12_648`, ver `resultados/test/test.md`): el desmonte ya se ve en junio de 2020, seis meses antes del pozo. Si ya existía antes de julio de 2019, es una locación preexistente sin marcar en el padrón, y no un error del modelo. Hay que confirmarlo mirando la serie de imágenes.
+    - **648 (nunca, Tecpetrol):** es la misma locación cuya máscara de test está mal (`externa_b08_e12_648`, ver `resultados/test/test.md`): el desmonte ya se ve en junio de 2020, seis meses antes del pozo. Si ya existía antes de julio de 2019, es una locación preexistente sin marcar en el padrón, y no un error del modelo. En el análisis de errores figura como error de etiqueta (tipo F, `resultados/errores/errores.md`).
     - **935 (14 meses tarde, Tecpetrol):** es una locación ampliada (5 pozos, del 2022-04 al 2023-11). La detección de 2023-06 corresponde a la ampliación; la construcción original, antes de 2022-04, no se detecta ni con N = 1.
     - **784 (1 mes tarde, Total):** se detecta en el mes siguiente al inicio de perforación.
 - **Las anticipaciones muy largas hay que revisarlas a ojo.** 7 locaciones dan 10 meses o más (hasta 19), y casi todas se detectan entre julio y octubre de 2019, los primeros meses del backtesting. Pueden ser locaciones desmontadas mucho antes de perforar, pero también locaciones preexistentes desde fines de 2018 o una mancha vecina dentro del margen de 50 m. No cambian la mediana, pero no conviene citarlas como ejemplo sin mirarlas.
-- **Detecciones sin registro: 395 lugares (181 en Añelo y 214 en la zona externa).** Son manchas sin ningún pozo del padrón completo a menos de 50 m, en algún mes de 2019 a 2023. La mitad aparece en un solo mes y son chicas (mediana de 39 píxeles, unos 0,4 ha), lo que sugiere ruido. Algunas aparecen en decenas de meses seguidos en el mismo lugar, algo imposible para una locación (con el par de 6 meses una locación se ve como nueva durante unos 6 meses): son superficies que cambian todo el tiempo, como canteras o cuerpos de agua. Qué fracción son locaciones reales sin registrar se estima con la muestra al azar de 20 (`muestra_para_revisar.csv`, #22). Hasta tener esa revisión, la tasa de falsas alarmas del sistema de alertas queda abierta.
+- **Detecciones sin registro: 395 lugares (181 en Añelo y 214 en la zona externa).** Son manchas sin ningún pozo del padrón completo a menos de 50 m, en algún mes de 2019 a 2023. La mitad aparece en un solo mes y son chicas (mediana de 39 píxeles, unos 0,4 ha), lo que sugiere ruido. Algunas aparecen en decenas de meses seguidos en el mismo lugar, algo imposible para una locación (con el par de 6 meses una locación se ve como nueva durante unos 6 meses): son superficies que cambian todo el tiempo, como canteras o cuerpos de agua. En la revisión a ojo de una muestra al azar de 20 (#22, `revision_sin_registro.csv`), **ninguna es una locación sin registrar**: 14 son cambios naturales (manchas claras en las bardas que aparecen en invierno, cauces de río y costas de embalse que cambian de nivel), 4 son otra infraestructura nueva sin pozos cerca (desmontes junto a plantas o instalaciones) y 2 son errores (una costura entre escenas y una mancha sin cambio visible). Los cambios naturales son justo los negativos difíciles que conviene sumar al entrenamiento (hard mining, #62–#66).
 - **Limitaciones.** Son 29 y 47 locaciones: cada una mueve el porcentaje entre 2 y 3,5 puntos. Las detecciones se fechan por mes (la imagen mensual es una mediana), así que la anticipación tiene una precisión de ±1 mes. La locación nueva arranca en julio de 2019 para tener 6 meses de imágenes antes, pero las perforadas en los primeros meses (como la 617) igual tienen la anticipación recortada por el comienzo del archivo.

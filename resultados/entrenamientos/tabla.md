@@ -1,5 +1,7 @@
 # Entrenamientos del #20 (preliminares)
 
+> **Corrida histórica, reemplazada.** Esta tabla es de la primera corrida, con val fijo y cross entropy con pesos. Los resultados vigentes son los del K-fold por bloques con CE + Dice: [`resultados/kfold/perdidas.md`](../kfold/perdidas.md) y [`resultados/kfold/modelos.md`](../kfold/modelos.md). Varias conclusiones de acá **no se sostuvieron**: con el K-fold, H4 y H1 dejan de distinguirse y los índices ya no empeoran el modelo. Se deja para mostrar por qué hizo falta el K-fold.
+
 Corrida del 2026-11-21, con los pares validados a esa fecha: **113 de train y 29 de val**. Faltan los pares regenerados de Agus (4) y de Bian (11). Cuando se cierre el dataset, se vuelven a correr los 6 y esta tabla se reemplaza.
 
 Receta común: siamesa o fusión temprana sobre U-Net con ResNet-34, 2 clases (fondo y locación; la pileta cuenta como locación), cross entropy con pesos `[1, 10]`, AdamW con lr `1e-3`, `ReduceLROnPlateau` (factor 0,5, paciencia 5), 50 épocas, batch 8, giros y espejados como aumento de datos. Notebook: `notebooks/entrenar_pares.ipynb`. Los `best.pt` están en `gs://vmseg-imagenes/modelos/<nombre>/`.

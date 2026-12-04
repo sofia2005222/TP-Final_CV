@@ -33,10 +33,10 @@ El fold 3 son los bloques 1 y 11, que eran el val fijo de la primera corrida (`r
 - **Entre las tres combinaciones no hay diferencia** en la mejor época (0,787 a 0,789, dentro del desvío; por fold, CE + Dice y CE + Dice + Lovász difieren en menos de 0,015). CE + Lovász es menos estable al final (0,722 en las últimas 10).
 - **Elegida: CE + Dice.** Rinde igual que las otras, es la más simple, es la del tutorial 11 de la materia y llega a su mejor época antes (33 a 48; CE + Dice + Lovász llega a 48–50 en tres folds, lo que sugiere que con 50 épocas no termina de converger).
 
-Los modelos 2 a 6 del #20 se entrenan con CE + Dice. Si entran pares nuevos antes del corte del dataset, el modelo 1 se vuelve a correr con CE + Dice junto con los demás.
+Los 6 modelos del #20 se entrenaron después con CE + Dice y el dataset final (159 pares), en otros folds: ver `modelos.md`. La comparación de pérdidas no se repitió con los 159 pares.
 
 ## Archivos
 
 - `<experimento>/resultado.json`: configuración, media y desvío, y el resumen de cada fold.
 - `<experimento>/fold<i>/curvas.png`: loss por iteración, loss por época e IoU de locación por época.
-- Los checkpoints de cada fold no se guardaron: el K-fold solo mide; el modelo final se entrena después con los 148 pares.
+- Los checkpoints de cada fold no se guardaron: el K-fold solo mide. El modelo final se entrenó después con los 159 pares del dataset final (`modelos.md`).

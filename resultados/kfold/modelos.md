@@ -9,7 +9,7 @@ Métrica: IoU de locación en el fold de validación, en la mejor época y como 
 | Modelo | Arquitectura | Entrada | Encoder | IoU val (mejor época) | IoU val (promedio últimas 10) | Mejores épocas por fold |
 |---|---|---|---|---|---|---|
 | **1** | **Siamesa** | **6 bandas** | **ImageNet, fine-tuning** | **0,775 ± 0,052** | **0,747 ± 0,049** | 48, 42, 31, 42, 40 |
-| 2 | Fusión temprana | 6 bandas | ImageNet, fine-tuning | 0,761 ± 0,051 | 0,736 ± 0,047 | 40, 46, 30, 21, 34 |
+| 2 | Fusión temprana | 6 + 6 bandas | ImageNet, fine-tuning | 0,761 ± 0,051 | 0,736 ± 0,047 | 40, 46, 30, 21, 34 |
 | 3 | Siamesa | RGB | ImageNet, fine-tuning | 0,763 ± 0,060 | 0,715 ± 0,074 | 33, 40, 6, 50, 27 |
 | 4 | Siamesa | 6 bandas + NDVI, NDBI, BSI | ImageNet, fine-tuning | 0,759 ± 0,069 | 0,736 ± 0,072 | 16, 34, 40, 36, 45 |
 | 5 | Siamesa | 6 bandas | Desde cero | 0,759 ± 0,052 | 0,731 ± 0,052 | 32, 44, 37, 49, 39 |
@@ -34,7 +34,7 @@ Los folds no son los mismos que en `perdidas.md`: con los pares nuevos cambió l
 - **H1 (bandas):** RGB llega a una media parecida, pero es el menos estable: tiene el peor promedio de las últimas 10 épocas (0,715 ± 0,074) y en el fold 2 su mejor época es la 6 y después cae a ~0,61. Agregar índices (modelo 4) ya no empeora como en la corrida preliminar (0,541 con val fijo y CE con pesos): con CE + Dice y más datos queda a la par de los demás. Lo que se veía antes era un problema de entrenamiento, no de los índices.
 - **H2 (transfer de ImageNet):** fine-tuning, desde cero y congelado dan casi lo mismo (0,775, 0,759, 0,760). Es coherente con lo que dijo el profe: ImageNet es otro dominio y aporta poco con imágenes multiespectrales.
 - **El fold 0 (bloque 6) es el más difícil para todos** (0,65 a 0,69): es el fold con más locaciones (24 de 31 pares).
-- **Para el modelo final elegimos el modelo 1:** mejor media, mejor promedio de las últimas 10 y es la configuración base del proyecto. Se reentrena con los 159 pares durante 42 épocas (mediana de sus mejores épocas) y se evalúa en los test en el #21.
+- **Para el modelo final elegimos el modelo 1:** mejor media, mejor promedio de las últimas 10 y es la configuración base del proyecto. Se reentrena con los 159 pares durante 42 épocas (mediana de sus mejores épocas) y se evalúa en los test en el #21 (`resultados/test/test.md`).
 
 ## Archivos
 
