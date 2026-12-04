@@ -41,7 +41,7 @@
 \centering
 \IfFileExists{figuras/logo_udesa.png}{\includegraphics[width=0.35\textwidth]{logo_udesa.png}\par}{}
 \vspace{1.5cm}
-{\LARGE\bfseries Trabajo Práctico Final:\\[0.2em] \pend{título distintivo}\par}
+{\LARGE\bfseries Trabajo Práctico Final:\\[0.2em] La locación se ve antes que el pozo\par}
 \vspace{0.4cm}
 {\large Alerta temprana de actividad en Vaca Muerta con imágenes satelitales\par}
 \vspace{1cm}
@@ -58,10 +58,20 @@ Segundo semestre 2026\par
 {\large\bfseries Resumen\par}
 \vspace{0.3cm}
 % Entre las tres, al final. Un párrafo como el del TP2: problema, datos, método y los números principales.
-\pend{Resumen (entre las tres, se escribe al final). Problema: detectar locaciones petroleras nuevas de Vaca Muerta
-en imágenes Sentinel-2 antes del inicio de perforación. Datos: N pares validados de dos zonas (Añelo y zona externa).
-Método: red siamesa con encoder ResNet34 y K-fold por bloques. Resultados: IoU de locación en test\_anelo y
-test\_externo, \% de locaciones detectadas a tiempo y mediana de la anticipación en meses.}
+Antes de perforar un pozo en Vaca Muerta, la operadora desmonta un rectángulo de tierra, la locación, que se
+ve desde el espacio. En este trabajo medimos con cuánta anticipación se puede detectar ese desmonte en imágenes
+Sentinel-2 gratuitas, de 10~m por píxel. Con el padrón oficial de pozos armamos 294 pares de imágenes mensuales
+(antes y después) de dos zonas, Añelo y una zona externa con otras operadoras, y etiquetamos lo que apareció
+entre las dos fechas partiendo de propuestas de SAM validadas a mano. Comparamos seis variantes de una U-Net con
+encoder ResNet-34 mediante validación cruzada por bloques geográficos: con 159 pares de entrenamiento, las
+diferencias entre entradas (RGB, seis bandas, índices) y entre modos de transferencia de aprendizaje quedan
+dentro del ruido. El modelo final, una red siamesa de seis bandas, alcanza un IoU de locación de 0,77 en los
+bloques de test de Añelo y de 0,80 en la zona externa, sin caída entre zonas, y encuentra el 95 y el 93\,\%
+de las locaciones. En la zona externa supera de forma significativa a la fusión temprana de las dos fechas
+(+0,08 de IoU). Aplicado mes a mes sobre 2019--2023, detecta 73 de las 76 locaciones nuevas de test antes del
+inicio de la perforación, con una mediana de 2 meses de anticipación. Su principal limitación son las falsas
+alarmas por cambios naturales, como nieve en las bardas o agua en ríos y embalses: en una muestra de 20
+detecciones sin pozo registrado, ninguna resultó ser una locación sin registrar.
 \end{flushleft}
 \end{titlepage}
 
@@ -426,16 +436,54 @@ normalización, porque los pares de test se estandarizan con los de entrenamient
 
 \subsection{Evaluación}
 % Bian. src/vmseg/metricas.py.
-\pend{Métricas por píxel (IoU de locación, precisión, recall, matriz de confusión) y por objeto; evaluación en test\_anelo y test\_externo.}
+Los dos modelos finales (siamesa y fusión temprana) se evalúan una sola vez, al final, en \texttt{test\_anelo}
+y \texttt{test\_externo}. Medimos a dos niveles, siempre sobre la clase locación (pileta incluida).
+
+\textbf{Por píxel.} Sumamos la matriz de confusión de todos los pares del conjunto y calculamos el IoU de
+locación y el F1:
+\begin{equation}
+\mathrm{IoU} = \frac{VP}{VP + FP + FN}, \qquad F_1 = \frac{2\,VP}{2\,VP + FP + FN},
+\end{equation}
+donde $VP$, $FP$ y $FN$ son píxeles. Es un IoU global, no un promedio por par: los pares negativos no tienen
+locación, así que su IoU por par no está definido, pero sus falsos positivos sí cuentan. Los píxeles sin
+etiqueta no cuentan.
+
+\textbf{Por objeto.} Como Ramachandran et al.~\cite{ramachandran2024}, cada componente conexo es un objeto,
+y un objeto predicho y uno real coinciden si su IoU es de al menos 0,3 (emparejamiento greedy, cada objeto
+una sola vez). Los que coinciden son $VP$, los predichos sin pareja $FP$ y los reales sin pareja $FN$, y con
+ellos calculamos la precisión y el recall por objeto. Responden a ``¿encontró la locación?'' sin castigar
+diferencias de un píxel en el borde, que a 10~m por píxel son inevitables.
+
+\textbf{Incertidumbre.} Los intervalos del 95\,\% salen de un bootstrap sobre pares ($B = 2000$): se
+remuestrean los pares del conjunto con reposición y se recalcula la métrica. Para comparar los dos modelos (H4)
+el bootstrap es pareado, con los mismos pares para los dos, y para H3 se remuestrean las dos zonas por separado y
+se toma la diferencia.
 
 \subsection{Backtesting}
 % Bian. ADR-0003, ADR-0007, GLOSSARY.md.
-\pend{Pares ($m-6$, $m$) sobre las imágenes mensuales; locación capturada (centro dentro de un objeto predicho, con 50~m de margen);
-primera detección (dos meses seguidos); anticipación respecto del inicio de perforación; locación detectada a tiempo.}
+El backtesting simula el uso real: para cada mes $m$ de julio de 2019 a diciembre de 2023, el modelo final
+predice el par ($m-6$, $m$) de las imágenes mensuales, en todos los encuadres de los bloques de test (los de
+\texttt{train} y \texttt{val} no se usan). Sobre esas predicciones seguimos a cada locación nueva de los test,
+sin las preexistentes: 29 en Añelo y 47 en la zona externa.
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+  \item \textbf{Locación capturada.} En el mes $m$, el centro de la locación (calculado con las bocas de pozo
+  del padrón) cae dentro de un objeto predicho agrandado 50~m. El margen cubre que los pozos no siempre están
+  en el centro del desmonte.
+  \item \textbf{Mes válido.} Ninguna de las dos imágenes del par está nublada.
+  \item \textbf{Primera detección.} El primero de $N = 2$ meses válidos seguidos con la locación capturada. Los
+  meses no válidos se saltean sin cortar la racha, salvo un hueco de más de dos meses. Pedir dos meses filtra
+  las manchas que aparecen uno solo, como la nieve o una costura entre escenas; también informamos $N = 1$.
+\end{itemize}
+La anticipación es
 \begin{equation}
-\text{anticipación} = \text{mes de inicio de perforación} - \text{mes de primera detección}
+\text{anticipación} = \text{mes de inicio de perforación} - \text{mes de primera detección},
 \label{eq:anticipacion}
 \end{equation}
+con el inicio de perforación del primer pozo de la locación. La locación se detecta \emph{a tiempo} si la
+anticipación es de 0 meses o más, \emph{tarde} si es negativa, y \emph{nunca} si no hay racha. Como un usuario
+recibiría la alerta recién al completarse la racha, informamos también la anticipación contada desde la
+confirmación, el segundo mes. Por último, todo objeto predicho sin pozos cerca es una detección sin registro
+(Sección~\ref{sec:sin_registro}).
 
 % ------------------------------------------------------------------ 3
 
@@ -579,7 +627,62 @@ iteración, pérdida por época e IoU de locación por época, en entrenamiento 
 \subsection{Evaluación en test (H3)}
 \label{sec:test}
 % Bian (#21).
-\pend{Métricas en test\_anelo y test\_externo; matrices de confusión; ejemplos correctos e incorrectos; caída entre zonas.}
+La Tabla~\ref{tab:test} resume los dos modelos finales en los dos test, y la Figura~\ref{fig:confusion} muestra
+sus matrices de confusión.
+
+\begin{table}[H]
+\centering
+\caption{Modelos finales en test (clase locación). IoU y F1 por píxel, con el intervalo del 95\,\% del IoU;
+precisión (P) y recall (R) por objeto.}
+\label{tab:test}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Modelo & Test & IoU & IC 95\,\% & F1 & P & R \\
+\midrule
+\multirow{2}{*}{Siamesa} & Añelo & \textbf{0,77} & [0,68; 0,85] & 0,87 & 0,78 & 0,95 \\
+ & Externa & \textbf{0,80} & [0,74; 0,85] & 0,89 & 0,87 & 0,93 \\
+\midrule
+\multirow{2}{*}{Fusión} & Añelo & 0,74 & [0,63; 0,84] & 0,85 & 0,74 & 0,90 \\
+ & Externa & 0,72 & [0,66; 0,79] & 0,84 & 0,85 & 0,87 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{El modelo final encuentra casi todas las locaciones nuevas.} La siamesa encuentra 39 de las 41
+locaciones de \texttt{test\_anelo} y 66 de las 71 de \texttt{test\_externo}. Por píxel se le escapa el 10\,\% del
+área de locación en Añelo y el 15\,\% en la zona externa, y en los peores pares con locación el problema es de
+borde, no de detección: el modelo encuentra la locación pero la dibuja más chica que la máscara. Su error
+principal son las \textbf{falsas alarmas}: 11 objetos en Añelo y 10 en la zona externa, que bajan la precisión
+por objeto a 0,78 y 0,87. Son manchas chicas (en Añelo suman 2.167 píxeles, contra 11.436 de locación bien
+detectada), y las analizamos en la sección siguiente.
+
+\textbf{H3 (generalización): no se cumple.} Esperábamos que el desempeño cayera en la zona externa, con otras
+operadoras y otro paisaje, y no cae: con la siamesa el IoU es 0,77 en Añelo y 0,80 en la zona externa, y la
+diferencia ($-0{,}03$) tiene un intervalo de $[-0{,}14; +0{,}06]$, que contiene el 0. Con la fusión temprana pasa
+lo mismo ($+0{,}01$, $[-0{,}12; +0{,}13]$). El modelo no aprendió la forma de construir de YPF: reconoce las
+locaciones de Tecpetrol, Total y Pluspetrol igual de bien.
+
+\textbf{H4 (arquitectura): se cumple en la zona externa.} En Añelo la siamesa supera a la fusión temprana por
+0,03, con intervalo $[-0{,}06; +0{,}13]$: dentro del ruido, como en la validación cruzada. En la zona externa la
+diferencia es de 0,08, con intervalo $[+0{,}04; +0{,}12]$, que no contiene el 0. La fusión temprana pierde el
+24\,\% de los píxeles de locación de la zona externa, y la siamesa, el 15\,\%. Nuestra interpretación es que,
+al describir las dos fechas con el mismo encoder y comparar solo sus diferencias, la siamesa depende menos del
+paisaje de entrenamiento que la fusión temprana, que puede aprender combinaciones de bandas propias de Añelo. La
+validación cruzada no podía mostrarlo, porque todos sus pares eran de Añelo.
+
+\textbf{Comparación con el acuerdo entre etiquetadoras.} El IoU del modelo (0,77 y 0,80) está al nivel del
+acuerdo entre nosotras sobre todos los píxeles (0,75): cerca del techo que permiten las máscaras. Con solo 10
+pares dobles y un acuerdo anclado en SAM, es una referencia y no una medida precisa.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{matrices_confusion.png}
+\caption{Matrices de confusión por píxel de los dos modelos finales en los dos test, normalizadas por fila
+(entre paréntesis, la cantidad de píxeles). La fila de locación muestra qué fracción del área real se predice.}
+\label{fig:confusion}
+\end{figure}
 
 \subsection{Análisis de errores y casos patológicos}
 % Agus (#25). resultados/errores/errores.md.
@@ -659,16 +762,72 @@ negativos.
 
 \subsection{Backtesting}
 % Bian (#26). El número estrella del TP.
-\pend{Por zona: \% de locaciones detectadas a tiempo, tarde y nunca; histograma y mediana de la anticipación; comparación entre zonas.}
+La Tabla~\ref{tab:backtesting} resume el backtesting con la regla principal ($N = 2$), y la
+Figura~\ref{fig:anticipacion} muestra la anticipación de cada locación.
 
-\begin{figure}[H]
+\begin{table}[H]
 \centering
-\figpend{Figura: histograma de la anticipación por zona}
-\caption{\pend{Distribución de la anticipación.}}
+\caption{Backtesting del modelo final ($N = 2$): locaciones detectadas a tiempo, tarde y nunca, y mediana de la
+anticipación en meses, contada desde la primera detección y desde la confirmación.}
+\label{tab:backtesting}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & Añelo & Externa & Total \\
+\midrule
+Locaciones nuevas & 29 & 47 & 76 \\
+A tiempo & 29 (100\,\%) & 44 (94\,\%) & 73 (96\,\%) \\
+Tarde & 0 & 2 & 2 \\
+Nunca & 0 & 1 & 1 \\
+Con 1 mes o más & 72\,\% & 79\,\% & 76\,\% \\
+\midrule
+Mediana (detección) & 2 & 2 & 2 \\
+Mediana (confirmación) & 1 & 1 & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{El modelo detecta casi todas las locaciones nuevas antes de la perforación}: las 29 de Añelo y 44 de las
+47 de la zona externa. Con $N = 1$ el resultado casi no cambia (la locación que nunca se detectaba pasa a
+detectarse a tiempo), así que pedir dos meses seguidos no hace perder detecciones.
+
+\textbf{La anticipación típica es de 2 meses} en las dos zonas: la locación aparece en la imagen mensual unos dos
+meses antes del inicio de perforación. Contada desde la confirmación, cuando un usuario recibiría la alerta, es
+de 1 mes. Es coherente con lo que vimos al etiquetar, donde las locaciones aparecían entre unos días y cuatro
+meses y medio antes del pozo, y con el rango de 1 a 4 meses que informa Sourcewater para la cuenca Permian. Una
+parte de las detecciones llega justo: 15 de las 76 (20\,\%) se detectan el mismo mes en que empieza la
+perforación. Para el uso comercial, el número relevante es el 76\,\% que se detecta con al menos un mes de
+anticipación.
+
+\textbf{Las nubes no explican ninguna pérdida.} En Neuquén ningún mes quedó nublado, así que todos los pares del
+backtesting son válidos, y 75 de las 76 locaciones tienen los seis meses previos a la perforación con imagen. La
+restante es una locación perforada en julio de 2019, el primer mes del backtesting.
+
+\textbf{Los tres casos que fallan parecen problemas del padrón más que del modelo.} La que nunca se detecta
+(Tecpetrol) es la misma del error de etiqueta del análisis de errores: el desmonte ya se ve en junio de 2020, seis
+meses antes del primer pozo, con el mismo tamaño, así que la locación ya estaba construida y el modelo no ve un
+cambio. La que llega 14 meses tarde (Tecpetrol) tiene cinco pozos perforados entre abril de 2022 y noviembre
+de 2023, pero en las imágenes el desmonte aparece recién en junio de 2023, cuando la detecta el modelo: la fecha
+del padrón no coincide con lo que se ve. La tercera (Total) se detecta un mes después del inicio de perforación.
+
+\textbf{Las anticipaciones muy largas.} Seis locaciones se detectan con 10 meses o más (hasta 19), todas entre
+julio y octubre de 2019. La de 19 meses la revisamos a ojo: la locación se construyó en octubre de 2019 y el
+pozo llegó en mayo de 2021, así que la anticipación es real. Otras dos son locaciones a las que, al etiquetar, ya
+les habíamos tenido que correr T1 a veinticuatro meses antes porque se veían a los doce. No cambian la mediana.
+
+\begin{strip}
+\centering
+\includegraphics[width=0.85\textwidth]{anticipacion.png}
+\captionof{figure}{Anticipación de cada locación nueva en el backtesting ($N = 2$), en Añelo (izquierda) y en la
+zona externa (derecha). En azul las detectadas a tiempo, en rojo las tardías; la línea negra es la mediana
+(2 meses en las dos zonas) y la punteada separa a tiempo de tarde.}
 \label{fig:anticipacion}
-\end{figure}
+\vspace{0.5em}
+\end{strip}
 
 \subsection{Detecciones sin registro}
+\label{sec:sin_registro}
 % Sofi (#22). resultados/backtesting/revision_sin_registro.csv y scripts/revisar_sin_registro.py (rama 22-detecciones-sin-registro).
 En el backtesting, todo objeto predicho que no tiene ninguna boca de pozo del padrón completo a menos de 50~m
 (cualquier formación y cualquier fecha, hasta 2026) es una \emph{detección sin registro} y cuenta como falsa alarma.
@@ -739,9 +898,43 @@ dos test el modelo encuentra casi todas las locaciones, y su problema es la cant
 
 \section{Conclusiones y trabajo futuro}
 % Entre las tres. Trabajo futuro según el #27 y la devolución del profe.
-\pend{Conclusiones por hipótesis y la respuesta a la pregunta principal (cuántos meses de anticipación da el satélite).
-Trabajo futuro: pérdida robusta al ruido de etiquetas, otras cuencas (Alberta), comparación con ESRI,
-encoders preentrenados en imágenes satelitales o con DINOv3.}
+La pregunta del trabajo era con cuánta anticipación se ve desde el satélite una locación nueva de Vaca Muerta.
+Con imágenes Sentinel-2 gratuitas y un modelo entrenado con 159 pares, la respuesta es \textbf{unos dos meses
+antes del inicio de la perforación}: en el backtesting de 2019 a 2023, el modelo detecta a tiempo 73 de las 76
+locaciones nuevas de test, el 76\,\% con al menos un mes de anticipación, y los tres casos que fallan se
+explican mejor por errores del padrón que del modelo. Es suficiente para una alerta temprana de actividad.
+
+Sobre las hipótesis:
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+  \item \textbf{H1 (bandas): no se confirma.} RGB alcanza un IoU parecido al de seis bandas, aunque es menos
+  estable entre épocas, y los índices no agregan nada, porque se calculan con bandas que la red ya recibe.
+  \item \textbf{H2 (transferencia de aprendizaje): no se confirma.} Fine-tuning, encoder congelado y desde cero
+  dan casi lo mismo: los pesos de ImageNet, fotos RGB de otro dominio, aportan poco.
+  \item \textbf{H3 (generalización): no se cumple, y es una buena noticia.} El IoU no cae en la zona externa
+  (0,77 en Añelo y 0,80 afuera): el modelo reconoce las locaciones de otras operadoras igual de bien.
+  \item \textbf{H4 (arquitectura): se cumple fuera de Añelo.} La siamesa supera a la fusión temprana por 0,08 de
+  IoU en la zona externa, una diferencia significativa que la validación cruzada, toda en Añelo, no mostraba.
+\end{itemize}
+Con 159 pares de entrenamiento, la mayoría de las variantes no se pueden distinguir entre sí: para elegir entre
+ellas hacen falta más datos.
+
+\textbf{Limitaciones.} El error principal del modelo son las \textbf{falsas alarmas} por cambios naturales con
+bordes nítidos (nieve en las bardas, agua en ríos y embalses) y por obras que no son locaciones. En la muestra
+de detecciones sin registro, ninguna fue una locación sin registrar, así que la tasa de alarmas de un sistema
+real sería alta. Los test son chicos (52 y 83 pares, 76 locaciones en el backtesting), por lo que solo se
+pueden afirmar diferencias grandes. El acuerdo entre etiquetadoras está anclado en SAM y medido en solo 10
+pares. La anticipación tiene una precisión de un mes, porque la imagen es una mediana mensual, y las
+locaciones cortadas por el borde del recorte se detectan peor. Por último, el padrón de pozos tiene errores
+(locaciones preexistentes, fechas que no coinciden con las imágenes) que afectan tanto a las etiquetas como a la
+medición de la anticipación.
+
+\textbf{Trabajo futuro.} Para bajar las falsas alarmas: descartar los objetos de menos de 50 píxeles, que en
+test sube la precisión por objeto sin perder locaciones; sumar negativos de ríos, embalses y pares de verano
+contra invierno; o aplicar una máscara de cuerpos de agua. Para el modelo: probar encoders preentrenados en
+imágenes satelitales o con DINOv3, que requieren pasar de ResNet a un \emph{vision transformer} y adaptar el
+decoder y los canales; usar una pérdida robusta al ruido de etiquetas, y predecir con ventanas superpuestas para
+no cortar locaciones en los bordes. Para el uso: comparar con el modelo de ESRI, llevar el sistema a otras
+cuencas y correrlo mes a mes en tiempo real como un servicio de alertas.
 
 % ------------------------------------------------------------------ referencias
 
