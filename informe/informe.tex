@@ -669,8 +669,71 @@ negativos.
 \end{figure}
 
 \subsection{Detecciones sin registro}
-% Sofi (#22). Se recorta si falta tiempo.
-\pend{Muestra de 20 detecciones sin registro clasificadas a ojo: locación sin registrar, otra infraestructura, cambio natural o error.}
+% Sofi (#22). resultados/backtesting/revision_sin_registro.csv y scripts/revisar_sin_registro.py (rama 22-detecciones-sin-registro).
+En el backtesting, todo objeto predicho que no tiene ninguna boca de pozo del padrón completo a menos de 50~m
+(cualquier formación y cualquier fecha, hasta 2026) es una \emph{detección sin registro} y cuenta como falsa alarma.
+Agrupando las manchas que se repiten en el mismo lugar quedan 395 lugares entre 2019 y 2023 (181 en Añelo y 214 en
+la zona externa). Algunos podrían ser locaciones reales que faltan en el padrón, así que, como Ramachandran
+et al.~\cite{ramachandran2024}, revisamos a ojo una muestra al azar de 20. Para cada uno miramos el par en el que
+apareció y el mismo lugar en varios meses de 2019 a 2023, para distinguir una obra que queda de algo que va y
+viene (Tabla~\ref{tab:sin_registro} y Fig.~\ref{fig:sin_registro}).
+
+\begin{table}[H]
+\centering
+\caption{Muestra de 20 detecciones sin registro, clasificadas a ojo.}
+\label{tab:sin_registro}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Clase & Añelo & Externa & Total \\
+\midrule
+Locación sin registrar & 0 & 0 & 0 \\
+Otra infraestructura & 1 & 3 & 4 \\
+Cambio natural & 5 & 9 & 14 \\
+Error & 1 & 1 & 2 \\
+\midrule
+Total & 7 & 13 & 20 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Ninguna de las 20 es una locación sin registrar.} Con 20 casos eso no descarta que lo sean hasta un
+17\,\% de los lugares (cota superior del intervalo de confianza del 95\,\%), pero indica que casi todas las
+detecciones sin registro son falsas alarmas de verdad.
+
+\textbf{Cambio natural (14).} Son dos fenómenos, uno en cada zona. Los nueve de la zona externa están en el
+cauce de un río o en la costa de un embalse: el agua sube, baja o cambia de color, y quedan al descubierto barras
+de grava claras. Los cinco de Añelo son manchas claras en las laderas de las bardas que aparecen en invierno y se
+van en verano, como la nieve parcial del análisis de errores (tipo B): un mismo lugar se detecta en 20 meses
+distintos entre 2019 y 2023. En los dos casos es un cambio de brillo grande y con bordes nítidos, el tipo de
+cambio que, según el análisis de errores, confunde a la red.
+
+\textbf{Otra infraestructura (4).} Son obras reales y nuevas: desmontes rectangulares con camino, como una
+locación, pero sin ningún pozo a menos de 500~m ni siquiera en el padrón de 2026, dos o tres años después
+de construidas. Tres están pegadas a instalaciones existentes (una planta con tanques, un campamento), así que
+probablemente sean instalaciones de superficie o ampliaciones, no locaciones. Igual que el tipo C del análisis
+de errores, para el uso comercial son la falsa alarma menos grave: son actividad petrolera nueva.
+
+\textbf{Error (2).} Una mancha de 5 píxeles sobre una costura entre escenas de la mediana mensual y otra de 35
+píxeles donde no se ve ningún cambio. Las dos aparecen un solo mes.
+
+\begin{strip}
+\centering
+\IfFileExists{figuras/sin_registro.png}{\includegraphics[width=0.85\textwidth]{sin_registro.png}}%
+{\figpend{Figura: ejemplos de detecciones sin registro}}
+\captionof{figure}{Ejemplos de detecciones sin registro del backtesting. Arriba T1 y abajo T2, seis meses después,
+con lo que predice el modelo (contorno rojo). De izquierda a derecha: una obra nueva sin pozos (otra
+infraestructura), la costa de un embalse que se llenó, una mancha clara de invierno en una barda y barras de
+grava de un río en crecida.}
+\label{fig:sin_registro}
+\vspace{0.5em}
+\end{strip}
+
+Las causas sugieren cómo bajar estas falsas alarmas. El filtro de 50 píxeles del análisis de errores sacaría 9 de
+las 16 que son cambio natural o error, pero también 2 de las 4 obras. Las del agua se pueden descartar con una
+máscara de cuerpos de agua o sumando negativos de ríos y embalses al entrenamiento; las de invierno, con
+negativos que comparen verano con invierno. Para un sistema de alertas real esto es lo que más importa: en los
+dos test el modelo encuentra casi todas las locaciones, y su problema es la cantidad de alarmas que no lo son.
 
 % ------------------------------------------------------------------ 4
 
