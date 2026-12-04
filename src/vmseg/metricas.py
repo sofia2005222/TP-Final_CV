@@ -1,7 +1,7 @@
 """
-Métricas de evaluación del modelo contra las máscaras de los pares (issue #17, docs/EVALUACION.md).
+Métricas de evaluación del modelo contra las máscaras de los pares (issue #17, README.md, «Métricas»).
 
-La máscara de un par marca lo que **apareció entre T1 y T2** (ADR-0011): 0 fondo, 1 locación nueva,
+La máscara de un par marca lo que **apareció entre T1 y T2** (README.md, «Decisiones de diseño»): 0 fondo, 1 locación nueva,
 2 pileta nueva, 255 sin etiqueta. Las métricas comparan esa máscara (la "real") con la predicción
 del modelo, a dos niveles:
 

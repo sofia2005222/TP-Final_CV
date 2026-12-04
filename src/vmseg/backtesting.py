@@ -1,5 +1,5 @@
 """
-Criterios del backtesting (issue #18). Definiciones en GLOSSARY.md y docs/EVALUACION.md.
+Criterios del backtesting (issue #18). Definiciones en GLOSSARY.md y README.md, «Métricas».
 
 El backtesting corre el modelo sobre el par (m − 6, m) de las imágenes mensuales para cada mes m
 y mira, para cada locación nueva de los dos test, cuándo la detecta por primera vez. Este módulo
@@ -298,7 +298,7 @@ def casos_backtesting(ruta=None):
 # ---------------------------------------------------------------- correr el modelo sobre la serie (#26)
 
 def meses_backtesting(desde="2019-07", hasta="2023-12", paso=1):
-    """Meses m del backtesting. paso=3 es el recorte trimestral de docs/PLAN.md."""
+    """Meses m del backtesting. paso=3 es trimestral."""
     return [str(m) for m in pd.period_range(desde, hasta, freq="M")][::paso]
 
 

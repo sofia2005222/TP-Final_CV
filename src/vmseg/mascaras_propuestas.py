@@ -1,5 +1,5 @@
 """
-Máscaras propuestas de los pares, para validar en QGIS (issue #9, ADR-0011, docs/METODO.md).
+Máscaras propuestas de los pares, para validar en QGIS (issue #9, README.md, «Decisiones de diseño», README.md).
 
 El circuito de etiquetado de un par es:
 
@@ -13,7 +13,7 @@ El circuito de etiquetado de un par es:
         → [validar_par]  <id>_mask.tif en el formato de par y `validada=True` en el índice
 
 Decisiones:
-- La máscara marca solo lo que **apareció entre T1 y T2** (ADR-0011). Por eso SAM hace clic
+- La máscara marca solo lo que **apareció entre T1 y T2** (README.md, «Decisiones de diseño»). Por eso SAM hace clic
   solo en las locaciones con primer pozo **después de T1**: las anteriores ya estaban.
 - También se hace clic en las que se perforan hasta `MESES_DESPUES` meses después de T2, porque
   pueden estar ya desmontadas en T2 (en obra). Llevan `verificar=1`: quien valida confirma que se vean.

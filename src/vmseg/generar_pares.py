@@ -1,6 +1,6 @@
 """
 Issue #11: genera los pares de data/indice_pares.csv a partir de las imágenes mensuales
-del bucket y deja todo listo para validar (docs/VALIDACION.md).
+del bucket y deja todo listo para validar (README.md, «Etiquetado y validación»).
 
     python -m vmseg.generar_pares recortar      T1, T2 y máscara sin etiquetar (255) de cada par,
                                                  más 512 px de T2 alrededor (contexto para SAM)
@@ -100,7 +100,7 @@ def leer_recorte(src, x_min, y_max, tamano=TAMANO):
 
 def recortar(indice, carpeta=CARPETA, ruta_mes=ruta_mes, env=None):
     """
-    Para cada par: <id>_t1.tif y <id>_t2.tif (formato de FORMATO_RECORTE.md), <id>_mask.tif en
+    Para cada par: <id>_t1.tif y <id>_t2.tif (formato en README.md, «Formato de un par»), <id>_mask.tif en
     SIN_ETIQUETA y contexto/<id>_t2_contexto.tif (512 px de T2, valores crudos, para SAM).
     Abre cada imagen mensual una sola vez.
     """

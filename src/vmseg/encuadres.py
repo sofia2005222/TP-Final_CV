@@ -2,7 +2,7 @@
 Issue #11: bloques de cada zona y grilla fija de 4×4 encuadres por bloque.
 
 Un encuadre es un cuadrado de 256×256 px (2,56 km) sobre el terreno, contenido
-entero en un bloque y sin fecha (ver GLOSSARY.md y docs/METODO.md).
+entero en un bloque y sin fecha (ver GLOSSARY.md y README.md).
 
 Los bloques se definen en grados (como en data/armar_dataset.py) y las imágenes
 están en UTM 19S, así que el borde de un bloque no cae justo sobre la grilla de

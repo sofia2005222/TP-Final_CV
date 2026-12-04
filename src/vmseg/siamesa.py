@@ -1,5 +1,5 @@
 """
-Modelos bitemporales de ADR-0011: la red siamesa (modelo principal) y la fusión temprana
+Modelos bitemporales de README.md, «Decisiones de diseño»: la red siamesa (modelo principal) y la fusión temprana
 (línea de base), con la estructura del modelo de smp.
 
 Los dos reciben T1 y T2 apiladas (como las devuelve dataset_pares.py): primero los
@@ -94,7 +94,7 @@ class SiamesaUnet(nn.Module):
 def crear_modelo(arquitectura, canales, num_classes=3, encoder="resnet34",
                  encoder_weights="imagenet", modo="finetuning"):
     """
-    Crea uno de los modelos de la tabla de docs/METODO.md.
+    Crea uno de los modelos de la tabla del README.md.
 
     arquitectura: "siamesa" o "fusion" (fusión temprana)
     canales: nombres de los canales de una fecha (ver nombres_canales)

@@ -1,5 +1,5 @@
 """
-Issue #11: qué pares se etiquetan (ver docs/METODO.md, sección "Encuadres y pares").
+Issue #11: qué pares se etiquetan (ver README.md, «Pares»).
 
 Positivos: un par por cada locación nueva (primer pozo entre julio de 2019 y
 diciembre de 2023), en el encuadre que la contiene, con T1 = mes del inicio de
@@ -56,7 +56,7 @@ RESPONSABLE_OTRAS_FORMACIONES = "sofi"
 SEPARACION_NEGATIVOS = 7  # meses entre T1 y T2, igual que en los positivos
 APARECE_ANTES = 6  # meses antes del inicio de perforación en que ya se puede ver la locación
 MARGEN_NEGATIVOS = 150  # m alrededor del encuadre: una locación de afuera puede asomar
-TOTAL_NEGATIVOS = 130  # meta provisoria (docs/METODO.md)
+TOTAL_NEGATIVOS = 130  # meta provisoria (README.md)
 SEMILLA = 11
 
 # Quién etiqueta cada bloque: {zona: {persona: [bloques]}}. Cada bloque entero es de una
@@ -280,7 +280,7 @@ def aplicar_correcciones(indice, correcciones):
       t1_menos_12   la locación ya se veía en T1: T1 pasa de −6 a −12 meses (no antes de enero de 2019)
       t1_menos_24   se desmontó más de un año antes del pozo: T1 pasa a −24 meses (no antes de enero de 2019)
       preexistente  ya estaba en enero de 2019 (o ni con −24 hay un antes limpio): el par sale (se anota para #15)
-    El id del par no cambia; hay que volver a recortarlo y proponerlo (docs/VALIDACION.md).
+    El id del par no cambia; hay que volver a recortarlo y proponerlo (README.md, «Etiquetado y validación»).
     """
     corrimiento = {"t1_menos_12": 12, "t1_menos_24": 24}  # meses antes del inicio de perforación
     acciones = {*corrimiento, "preexistente"}

@@ -1,5 +1,5 @@
 """
-Dataset de PyTorch que lee recortes con el formato de docs/FORMATO_RECORTE.md.
+Dataset de PyTorch que lee recortes con el formato de README.md, «Formato de un par».
 """
 import numpy as np
 import torch

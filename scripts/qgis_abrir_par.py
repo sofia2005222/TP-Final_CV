@@ -1,5 +1,5 @@
 """
-Abre un par en QGIS listo para validar su máscara propuesta (issue #9, ADR-0011).
+Abre un par en QGIS listo para validar su máscara propuesta (issue #9, README.md, «Decisiones de diseño»).
 
 Cómo se usa:
   1. En QGIS: Plugins → Python Console → ícono "Show Editor" → abrir este archivo → ▶ Run Script.

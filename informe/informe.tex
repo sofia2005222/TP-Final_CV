@@ -70,7 +70,7 @@ test\_externo, \% de locaciones detectadas a tiempo y mediana de la anticipació
 % ------------------------------------------------------------------ 1
 
 \section{Introducción y Marco Teórico}
-% Sofi (#23). Fuentes: docs/PROBLEMA.md, ADR-0002, docs/ESTADO_DEL_ARTE.md. Vocabulario de GLOSSARY.md.
+% Sofi (#23). Fuentes: README.md (Problema y Decisiones de diseño). Vocabulario de GLOSSARY.md.
 
 En el presente trabajo estudiamos la detección de locaciones petroleras nuevas en imágenes satelitales,
 un problema de detección de cambios con aplicaciones en inteligencia de mercado y en el monitoreo de la huella
@@ -80,7 +80,7 @@ para alojar pozos, y medimos con el padrón oficial de pozos cuántos meses ante
 la detecta.
 
 \subsection{Problema y motivación}
-% Enfoque comercial (ADR-0002). Sourcewater va como motivación, no como bibliografía (nota al pie).
+% Enfoque comercial (README.md, Decisiones de diseño). Sourcewater va como motivación, no como bibliografía (nota al pie).
 Vaca Muerta es una formación geológica de la cuenca Neuquina de la que se extraen petróleo y gas no
 convencionales, y su actividad no deja de crecer: según el padrón de pozos de la Secretaría de Energía~\cite{padron},
 se pasó de unos 20 pozos perforados por mes en 2018--2019 a unos 36 en 2024--2025. Antes de perforar, la
@@ -100,7 +100,7 @@ El mismo modelo serviría además para el cumplimiento ambiental, por ejemplo pa
 actividad o verificar la restauración de locaciones abandonadas.
 
 \subsection{Objetivos e hipótesis}
-% docs/METODO.md, sección "Hipótesis y experimentos".
+% README.md, sección "Hipótesis y experimentos".
 El objetivo del trabajo es doble. Por un lado, segmentar en un par de imágenes satelitales las locaciones
 que aparecieron entre la primera fecha (T1) y la segunda (T2). Por otro, usar ese modelo sobre las imágenes
 mensuales de 2019 a 2023 para medir, con el padrón oficial como referencia, con cuántos meses de anticipación
@@ -148,7 +148,7 @@ en Sentinel-2, pero requiere ArcGIS y no está publicado con revisión de pares,
 como línea de base.
 
 \subsection{Imágenes Sentinel-2}
-% Sofi. ADR-0004, docs/METODO.md "Bandas e índices".
+% Sofi. README.md (Datos y Decisiones de diseño).
 Sentinel-2 es una misión del programa Copernicus de la Agencia Espacial Europea: dos satélites que, juntos,
 fotografían cada punto de la Tierra cada 5 días, con 13 bandas espectrales de 10, 20 y 60~m de
 resolución~\cite{drusch2012}. El archivo de reflectancia de superficie arranca en 2017 y es de acceso libre, y Neuquén, por ser árida, tiene
@@ -202,7 +202,7 @@ para clasificar las fotos RGB de ImageNet~\cite{deng2009}. Partir de esos pesos 
 implementación de la librería \texttt{segmentation\_models\_pytorch}~\cite{smp}.
 
 \subsection{Detección de cambios bitemporal}
-% Agus. ADR-0011.
+% Agus. README.md, «Decisiones de diseño».
 No buscamos todas las locaciones de una imagen sino las que aparecieron entre dos fechas, T1 y T2: es una tarea
 de detección de cambios. Hay dos formas de darle las dos fechas a una U-Net~\cite{daudt2018siam}. La más simple
 es la \textbf{fusión temprana}: apilar las bandas de T1 y T2 como si fueran una sola imagen con el doble de
@@ -273,7 +273,7 @@ para medir la anticipación en el backtesting.}
 \end{figure}
 
 \subsection{Zonas de estudio y padrón de pozos}
-% Sofi. docs/DATASET.md, ADR-0006, data/zonas_estudio.json.
+% Sofi. README.md (Zonas y división espacial), data/zonas_estudio.json.
 La referencia de todo el trabajo es el padrón de pozos de la Secretaría de Energía~\cite{padron}, que da
 para cada pozo la formación, la operadora, las coordenadas de la boca de pozo y la fecha de inicio de
 perforación. Nos quedamos con los 3.453 pozos no convencionales de Vaca Muerta y los agrupamos en
@@ -306,7 +306,7 @@ nuevas en \texttt{train}, 18 en \texttt{val}, 32 en \texttt{test\_anelo} y 51 en
 \end{figure}
 
 \subsection{Imágenes mensuales}
-% Sofi. ADR-0010, src/vmseg/gee.py y exportar.py.
+% Sofi. README.md, «Decisiones de diseño», src/vmseg/gee.py y exportar.py.
 Las imágenes las generamos en Google Earth Engine a partir de la colección de reflectancia de superficie de
 Sentinel-2. Para cada zona y cada mes de enero de 2019 a diciembre de 2023 calculamos la \textbf{mediana} de
 los píxeles despejados del mes, enmascarando las nubes y sus sombras con Cloud Score+~\cite{pasquarella2023}
@@ -321,7 +321,7 @@ pares sin cambio y, en los pares con locación, quien etiqueta lo ve en una nota
 
 \subsection{Pares y etiquetado}
 \label{sec:pares}
-% Sofi. docs/METODO.md "Encuadres y pares", docs/VALIDACION.md.
+% Sofi. README.md "Encuadres y pares", README.md, «Etiquetado y validación».
 Cada bloque se cubre con una grilla fija de 4$\times$4 \textbf{encuadres} de 256$\times$256 píxeles
 (2,56~km de lado), solapados entre sí y sin cruzar el borde del bloque: 256 en la Zona Añelo y 192 en la Zona
 externa. La unidad que se etiqueta y que recibe el modelo es un \textbf{par}: un encuadre en dos imágenes
@@ -360,7 +360,7 @@ más de 100~m de toda locación de Vaca Muerta. No los sumamos a los test, para 
 sobre Vaca Muerta.
 
 \subsection{Modelos}
-% Agus. src/vmseg/siamesa.py, docs/METODO.md (tabla de los 6 modelos).
+% Agus. src/vmseg/siamesa.py, README.md (tabla de los 6 modelos).
 Las dos arquitecturas parten de la misma U-Net con encoder ResNet-34 de \texttt{segmentation\_models\_pytorch}.
 En la \textbf{siamesa} (FC-Siam-diff), el encoder procesa T1 y T2 por separado y el decoder recibe, en cada nivel,
 el valor absoluto de la diferencia entre las características de las dos fechas. En la \textbf{fusión temprana},
@@ -429,7 +429,7 @@ normalización, porque los pares de test se estandarizan con los de entrenamient
 \pend{Métricas por píxel (IoU de locación, precisión, recall, matriz de confusión) y por objeto; evaluación en test\_anelo y test\_externo.}
 
 \subsection{Backtesting}
-% Bian. ADR-0003, ADR-0007, GLOSSARY.md.
+% Bian. README.md (Métricas), GLOSSARY.md.
 \pend{Pares ($m-6$, $m$) sobre las imágenes mensuales; locación capturada (centro dentro de un objeto predicho, con 50~m de margen);
 primera detección (dos meses seguidos); anticipación respecto del inicio de perforación; locación detectada a tiempo.}
 \begin{equation}
