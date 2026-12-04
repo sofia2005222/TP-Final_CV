@@ -1,0 +1,21 @@
+lugar,zona,clase,detalle
+83,anelo,cambio natural,manchas claras en la ladera de una barda que aparecen en invierno y se van en verano
+126,anelo,cambio natural,manchas claras en la ladera de una barda que aparecen en invierno y se van en verano
+163,anelo,cambio natural,mancha clara que existe desde 2019 y se aclara en invierno; un solo mes
+15,anelo,cambio natural,mancha clara que existe desde 2019 y se aclara cada invierno; 20 meses detectada
+33,anelo,cambio natural,mancha clara en la barda; el par compara invierno (T1) con verano (T2)
+53,anelo,error,costura entre escenas en la mediana de 2020-07; 5 px y un solo mes
+165,anelo,otra infraestructura,desmonte nuevo de varios rectángulos con camino (entre 2023-02 y 2023-08); sin pozos a menos de 500 m hasta 2026-07
+194,externa,cambio natural,cauce de río: cambio del nivel y del color del agua; 3 px
+182,externa,cambio natural,costa de un embalse: subió el nivel del agua entre 2023-03 y 2023-09
+118,externa,cambio natural,costa de un embalse: cambio del nivel del agua
+160,externa,cambio natural,cauce de río: crecida y barras de grava que cambian
+167,externa,error,no se ve ningún cambio; 35 px y un solo mes
+147,externa,otra infraestructura,desmonte cuadrado nuevo junto a una planta o campamento (2023-07); sin pozos a menos de 600 m hasta 2026-02
+157,externa,cambio natural,cauce de río: crecida
+189,externa,cambio natural,cauce de río: crecida; 1 px
+101,externa,cambio natural,cauce de río: cambio del color del agua (sedimento)
+208,externa,otra infraestructura,rectángulo nuevo con camino junto a una instalación con tanques (2023-11); sin pozos a menos de 1 km hasta 2026-02
+174,externa,cambio natural,cauce de río: crecida y barras de grava que cambian
+196,externa,cambio natural,orilla de río: cambio del nivel del agua
+132,externa,otra infraestructura,ampliación de una instalación existente al pie de la barda (2023-04); 1 px en el borde de la obra
