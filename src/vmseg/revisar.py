@@ -1,5 +1,5 @@
 """
-Revisión rápida de los pares antes de QGIS (issues #12, #13 y #14, docs/VALIDACION.md).
+Revisión rápida de los pares antes de QGIS (issues #12, #13 y #14, README.md, «Etiquetado y validación»).
 
     python -m vmseg.revisar pares_<persona>
 

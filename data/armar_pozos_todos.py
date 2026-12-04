@@ -59,7 +59,7 @@ df["vaca_muerta"] = df["formacion"].str.contains("vaca muerta", case=False, na=F
     df["tipo_recurso"] == "NO CONVENCIONAL"
 )
 
-# Fecha vacía = el padrón no la tiene (ver docs/DATASET.md)
+# Fecha vacía = el padrón no la tiene (ver README.md, «Datos»)
 df["fecha_inicio_perforacion"] = pd.to_datetime(df["adjiv_fecha_inicio_perf"], errors="coerce").dt.strftime(
     "%Y-%m-%d"
 )

@@ -117,7 +117,7 @@ Zona de estudio alrededor de Añelo donde se entrena, valida y hace el test dent
 _Avoid_: AOI, zona de entrenamiento, núcleo
 
 **Zona externa**:
-Zona de estudio al oeste (Fortín de Piedra, Aguada Pichana Este, La Calera), con otras operadoras y otro paisaje, reservada para medir generalización.
+Zona de estudio a unos 40 km al sudoeste de Añelo (Fortín de Piedra, Aguada Pichana Este, La Calera), con otras operadoras y otro paisaje, reservada para medir generalización.
 _Avoid_: zona oeste, zona de test
 
 **Bloque**:
@@ -126,4 +126,8 @@ _Avoid_: celda, área (y no confundir con área de concesión)
 
 **Split**:
 Conjunto al que pertenece un par o una locación: `train`, `val`, `test_anelo` o `test_externo`.
-_Avoid_: partición, fold
+_Avoid_: partición (y no confundir con fold)
+
+**Fold**:
+En la validación cruzada, cada uno de los 5 grupos en que se reparten los pares de `train` y `val`, con cada bloque entero en un solo fold; cada modelo se entrena 5 veces, validando cada vez en un fold distinto.
+_Avoid_: split, partición

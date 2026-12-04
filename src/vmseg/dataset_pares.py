@@ -1,5 +1,5 @@
 """
-Dataset de PyTorch que lee pares con el formato de docs/FORMATO_RECORTE.md (ADR-0011).
+Dataset de PyTorch que lee pares con el formato de README.md, «Formato de un par».
 
 Cada ejemplo devuelve T1 y T2 apiladas en un solo tensor: primero los canales de T1 y
 después los de T2. La fusión temprana usa ese tensor tal cual; la siamesa lo parte al

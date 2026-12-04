@@ -1,5 +1,5 @@
 """
-Formato de un recorte (ver docs/FORMATO_RECORTE.md).
+Formato de un recorte (ver README.md, «Formato de un par»).
 
 Cada recorte son dos GeoTIFF en la misma grilla:
     <id>.tif       imagen: 6 bandas float32 con reflectancia en [0, 1]

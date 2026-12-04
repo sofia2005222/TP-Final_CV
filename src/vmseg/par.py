@@ -1,5 +1,5 @@
 """
-Formato de un par (ver docs/FORMATO_RECORTE.md y ADR-0011).
+Formato de un par (ver README.md, «Formato de un par»).
 
 Cada par son tres GeoTIFF en la misma grilla:
     <id>_t1.tif    recorte antes (T1): 6 bandas float32 con reflectancia en [0, 1]

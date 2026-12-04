@@ -74,7 +74,7 @@ def test_siamesa_aprende_el_cambio_con_pares_falsos(tmp_path):
     guardar_curvas(history, tmp_path / "curvas.png")
     assert os.path.exists(tmp_path / "curvas.png")
 
-# los 6 entrenamientos de la tabla de docs/METODO.md: (arquitectura, bandas, índices, modo)
+# los 6 entrenamientos de la tabla del README.md: (arquitectura, bandas, índices, modo)
 SEIS_ENTRENAMIENTOS = [
     ("siamesa", (0, 1, 2, 3, 4, 5), False, "finetuning"),   # 1. modelo principal
     ("fusion",  (0, 1, 2, 3, 4, 5), False, "finetuning"),   # 2. línea de base (H4)

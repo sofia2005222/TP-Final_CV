@@ -21,12 +21,22 @@
 \usepackage[font=small,labelfont=bf]{caption}
 \usepackage{enumitem}
 \usepackage[hidelinks]{hyperref}
-\usepackage{float}
-\usepackage{cuted}  % strip: figuras a todo el ancho justo donde se escriben
+\usepackage{stfloats}           % figuras anchas (figure*) también al pie de la página actual
+\usepackage[section]{placeins}  % ninguna figura se pasa a la sección siguiente
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta}
 
 \graphicspath{{figuras/}}
+
+% Que LaTeX ubique las figuras lo más cerca posible de su texto sin cortarlas ni dejarlas solas en una página.
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\dblfloatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{dbltopnumber}{2}
 
 % Texto pendiente: se ve en rojo hasta que se complete.
 \newcommand{\pend}[1]{\textcolor{red}{[#1]}}
@@ -80,7 +90,7 @@ detecciones sin pozo registrado, ninguna resultó ser una locación sin registra
 % ------------------------------------------------------------------ 1
 
 \section{Introducción y Marco Teórico}
-% Sofi (#23). Fuentes: docs/PROBLEMA.md, ADR-0002, docs/ESTADO_DEL_ARTE.md. Vocabulario de GLOSSARY.md.
+% Sofi (#23). Fuentes: README.md (Problema y Decisiones de diseño). Vocabulario de GLOSSARY.md.
 
 En el presente trabajo estudiamos la detección de locaciones petroleras nuevas en imágenes satelitales,
 un problema de detección de cambios con aplicaciones en inteligencia de mercado y en el monitoreo de la huella
@@ -90,7 +100,7 @@ para alojar pozos, y medimos con el padrón oficial de pozos cuántos meses ante
 la detecta.
 
 \subsection{Problema y motivación}
-% Enfoque comercial (ADR-0002). Sourcewater va como motivación, no como bibliografía (nota al pie).
+% Enfoque comercial (README.md, Decisiones de diseño). Sourcewater va como motivación, no como bibliografía (nota al pie).
 Vaca Muerta es una formación geológica de la cuenca Neuquina de la que se extraen petróleo y gas no
 convencionales, y su actividad no deja de crecer: según el padrón de pozos de la Secretaría de Energía~\cite{padron},
 se pasó de unos 20 pozos perforados por mes en 2018--2019 a unos 36 en 2024--2025. Antes de perforar, la
@@ -101,7 +111,7 @@ registros oficiales, que ubican cada pozo como un punto y con demora.
 
 Esa anticipación es inteligencia de mercado: cada empresa conoce su propia actividad, pero no la de la
 competencia. A las empresas de servicios (fractura, arena, agua) les permite prever la demanda y salir a buscar
-clientes, y a las operadoras, seguir lo que hacen sus vecinas; también les sirve a inversores, analistas y
+clientes, y a las operadoras, seguir la actividad de la competencia en las áreas vecinas; también les sirve a inversores, analistas y
 transportistas para anticipar la producción. En la cuenca Permian de Estados Unidos ya existen servicios
 comerciales que venden este tipo de alerta\footnote{Por ejemplo, \emph{DirtWork Alert}, de Sourcewater
 (\url{https://www.sourcewater.com}), que informa que las locaciones se desmontan típicamente entre 1 y 4 meses antes
@@ -110,7 +120,7 @@ El mismo modelo serviría además para el cumplimiento ambiental, por ejemplo pa
 actividad o verificar la restauración de locaciones abandonadas.
 
 \subsection{Objetivos e hipótesis}
-% docs/METODO.md, sección "Hipótesis y experimentos".
+% README.md, sección "Hipótesis y experimentos".
 El objetivo del trabajo es doble. Por un lado, segmentar en un par de imágenes satelitales las locaciones
 que aparecieron entre la primera fecha (T1) y la segunda (T2). Por otro, usar ese modelo sobre las imágenes
 mensuales de 2019 a 2023 para medir, con el padrón oficial como referencia, con cuántos meses de anticipación
@@ -158,13 +168,13 @@ en Sentinel-2, pero requiere ArcGIS y no está publicado con revisión de pares,
 como línea de base.
 
 \subsection{Imágenes Sentinel-2}
-% Sofi. ADR-0004, docs/METODO.md "Bandas e índices".
+% Sofi. README.md (Datos y Decisiones de diseño).
 Sentinel-2 es una misión del programa Copernicus de la Agencia Espacial Europea: dos satélites que, juntos,
 fotografían cada punto de la Tierra cada 5 días, con 13 bandas espectrales de 10, 20 y 60~m de
 resolución~\cite{drusch2012}. El archivo de reflectancia de superficie arranca en 2017 y es de acceso libre, y Neuquén, por ser árida, tiene
 pocos días nublados. Usamos seis bandas (Tabla~\ref{tab:bandas}).
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{Bandas de Sentinel-2 usadas.}
 \label{tab:bandas}
@@ -212,7 +222,7 @@ para clasificar las fotos RGB de ImageNet~\cite{deng2009}. Partir de esos pesos 
 implementación de la librería \texttt{segmentation\_models\_pytorch}~\cite{smp}.
 
 \subsection{Detección de cambios bitemporal}
-% Agus. ADR-0011.
+% Agus. README.md, «Decisiones de diseño».
 No buscamos todas las locaciones de una imagen sino las que aparecieron entre dos fechas, T1 y T2: es una tarea
 de detección de cambios. Hay dos formas de darle las dos fechas a una U-Net~\cite{daudt2018siam}. La más simple
 es la \textbf{fusión temprana}: apilar las bandas de T1 y T2 como si fueran una sola imagen con el doble de
@@ -251,7 +261,7 @@ mano. Con los pares de entrenamiento comparamos seis modelos por validación cru
 evaluamos en los dos conjuntos de test. Por último, lo aplicamos mes a mes sobre las imágenes para medir, con el
 padrón como referencia, con cuánta anticipación detecta cada locación nueva (\emph{backtesting}).
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \begin{tikzpicture}[
   font=\footnotesize,
@@ -283,7 +293,7 @@ para medir la anticipación en el backtesting.}
 \end{figure}
 
 \subsection{Zonas de estudio y padrón de pozos}
-% Sofi. docs/DATASET.md, ADR-0006, data/zonas_estudio.json.
+% Sofi. README.md (Zonas y división espacial), data/zonas_estudio.json.
 La referencia de todo el trabajo es el padrón de pozos de la Secretaría de Energía~\cite{padron}, que da
 para cada pozo la formación, la operadora, las coordenadas de la boca de pozo y la fecha de inicio de
 perforación. Nos quedamos con los 3.453 pozos no convencionales de Vaca Muerta y los agrupamos en
@@ -306,7 +316,7 @@ es \texttt{test\_externo} y nunca se usa para entrenar ni para elegir hiperpará
 nuevas en \texttt{train}, 18 en \texttt{val}, 32 en \texttt{test\_anelo} y 51 en \texttt{test\_externo}
 (172 en total).
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \IfFileExists{figuras/zonas.png}{\includegraphics[width=\columnwidth]{zonas.png}}%
 {\figpend{Figura: mapa de las dos zonas con los bloques coloreados por split y las locaciones nuevas}}
@@ -316,7 +326,7 @@ nuevas en \texttt{train}, 18 en \texttt{val}, 32 en \texttt{test\_anelo} y 51 en
 \end{figure}
 
 \subsection{Imágenes mensuales}
-% Sofi. ADR-0010, src/vmseg/gee.py y exportar.py.
+% Sofi. README.md, «Decisiones de diseño», src/vmseg/gee.py y exportar.py.
 Las imágenes las generamos en Google Earth Engine a partir de la colección de reflectancia de superficie de
 Sentinel-2. Para cada zona y cada mes de enero de 2019 a diciembre de 2023 calculamos la \textbf{mediana} de
 los píxeles despejados del mes, enmascarando las nubes y sus sombras con Cloud Score+~\cite{pasquarella2023}
@@ -331,7 +341,7 @@ pares sin cambio y, en los pares con locación, quien etiqueta lo ve en una nota
 
 \subsection{Pares y etiquetado}
 \label{sec:pares}
-% Sofi. docs/METODO.md "Encuadres y pares", docs/VALIDACION.md.
+% Sofi. README.md "Encuadres y pares", README.md, «Etiquetado y validación».
 Cada bloque se cubre con una grilla fija de 4$\times$4 \textbf{encuadres} de 256$\times$256 píxeles
 (2,56~km de lado), solapados entre sí y sin cruzar el borde del bloque: 256 en la Zona Añelo y 192 en la Zona
 externa. La unidad que se etiqueta y que recibe el modelo es un \textbf{par}: un encuadre en dos imágenes
@@ -370,7 +380,7 @@ más de 100~m de toda locación de Vaca Muerta. No los sumamos a los test, para 
 sobre Vaca Muerta.
 
 \subsection{Modelos}
-% Agus. src/vmseg/siamesa.py, docs/METODO.md (tabla de los 6 modelos).
+% Agus. src/vmseg/siamesa.py, README.md (tabla de los 6 modelos).
 Las dos arquitecturas parten de la misma U-Net con encoder ResNet-34 de \texttt{segmentation\_models\_pytorch}.
 En la \textbf{siamesa} (FC-Siam-diff), el encoder procesa T1 y T2 por separado y el decoder recibe, en cada nivel,
 el valor absoluto de la diferencia entre las características de las dos fechas. En la \textbf{fusión temprana},
@@ -389,7 +399,7 @@ Los modelos predicen dos clases, fondo y locación. Las piletas se marcan en las
 evaluar cuentan como locación, porque están sobre ella. La Tabla~\ref{tab:modelos} resume los seis
 modelos: el primero es el principal y los demás cambian una sola cosa respecto de él.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{Los seis modelos entrenados. El primero es el modelo principal; los demás cambian
 la arquitectura (H4), la entrada (H1) o el modo del encoder (H2).}
@@ -460,7 +470,7 @@ el bootstrap es pareado, con los mismos pares para los dos, y para H3 se remuest
 se toma la diferencia.
 
 \subsection{Backtesting}
-% Bian. ADR-0003, ADR-0007, GLOSSARY.md.
+% Bian. README.md (Métricas), GLOSSARY.md.
 El backtesting simula el uso real: para cada mes $m$ de julio de 2019 a diciembre de 2023, el modelo final
 predice el par ($m-6$, $m$) de las imágenes mensuales, en todos los encuadres de los bloques de test (los de
 \texttt{train} y \texttt{val} no se usan). Sobre esas predicciones seguimos a cada locación nueva de los test,
@@ -499,7 +509,7 @@ seis meses antes del inicio de perforación: una primera señal de que la antici
 y en algunos casos supera el medio año. Además, 15 locaciones del padrón quedaron corregidas: 12 preexistentes y 3 que la
 agrupación a 60~m había partido en dos.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{Pares validados por conjunto.}
 \label{tab:dataset}
@@ -518,17 +528,16 @@ Total & 164 & 130 & 294 \\
 \end{tabular}
 \end{table}
 
-\begin{strip}
+\begin{figure*}[!tb]
 \centering
 \IfFileExists{figuras/ejemplos_dataset.png}{\includegraphics[width=0.85\textwidth]{ejemplos_dataset.png}}%
 {\figpend{Figura: ejemplos de pares (T1, T2, máscara) con y sin locación}}
-\captionof{figure}{Ejemplos del dataset. Cada fila es un par: T1 y T2 en color natural, la caída del NDVI entre las dos
+\caption{Ejemplos del dataset. Cada fila es un par: T1 y T2 en color natural, la caída del NDVI entre las dos
 fechas (blanco: se perdió vegetación) y la máscara validada (rojo: locación nueva). Arriba, un positivo con dos
 locaciones nuevas; el camino nuevo que llega a ellas no se marca. Abajo, un negativo con T1 en verano y T2 en
 invierno: hay locaciones, pero ya estaban en T1.}
 \label{fig:ejemplos_dataset}
-\vspace{0.5em}
-\end{strip}
+\end{figure*}
 
 Para estimar el ruido de las etiquetas, 10 pares (7 positivos y 3 negativos) los validó una segunda persona,
 en rotación, partiendo de la misma propuesta de SAM. En 9 de los 10 las dos validaciones coinciden píxel a
@@ -547,7 +556,7 @@ CE con pesos por unos 0,07 de IoU: CE + Dice le gana en los 5 folds, por 0,04 a 
 mejor época y después empeora. Entre las tres combinaciones no hay diferencia. Elegimos \textbf{CE + Dice}: rinde
 igual que las otras, es la más simple y llega antes a su mejor época.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{IoU de locación en validación según la pérdida (modelo principal, media $\pm$ desvío de los 5 folds).}
 \label{tab:perdidas}
@@ -573,7 +582,7 @@ validan en los mismos folds, los comparamos fold por fold: el modelo principal l
 pero ninguna diferencia es significativa (prueba $t$ pareada). \textbf{Con 159 pares no podemos separar a los
 seis modelos.}
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{IoU de locación en validación de los seis modelos (CE + Dice, media $\pm$ desvío de los 5 folds).}
 \label{tab:kfold}
@@ -615,14 +624,13 @@ IoU de validación queda entre 0,77 y 0,80, salvo una caída aislada en la époc
 sin sobreajuste marcado. Las oscilaciones del principio muestran por qué conviene reportar también el promedio
 de las últimas 10 épocas.
 
-\begin{strip}
+\begin{figure*}[!tb]
 \centering
 \includegraphics[width=\textwidth]{curvas_modelo1.png}
-\captionof{figure}{Curvas de entrenamiento del modelo principal en el fold 3 (bloques 11 y 13 de validación): pérdida por
+\caption{Curvas de entrenamiento del modelo principal en el fold 3 (bloques 11 y 13 de validación): pérdida por
 iteración, pérdida por época e IoU de locación por época, en entrenamiento y validación.}
 \label{fig:curvas}
-\vspace{0.5em}
-\end{strip}
+\end{figure*}
 
 \subsection{Evaluación en test (H3)}
 \label{sec:test}
@@ -630,7 +638,7 @@ iteración, pérdida por época e IoU de locación por época, en entrenamiento 
 La Tabla~\ref{tab:test} resume los dos modelos finales en los dos test, y la Figura~\ref{fig:confusion} muestra
 sus matrices de confusión.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{Modelos finales en test (clase locación). IoU y F1 por píxel, con el intervalo del 95\,\% del IoU;
 precisión (P) y recall (R) por objeto.}
@@ -676,7 +684,7 @@ validación cruzada no podía mostrarlo, porque todos sus pares eran de Añelo.
 acuerdo entre nosotras sobre todos los píxeles (0,75): cerca del techo que permiten las máscaras. Con solo 10
 pares dobles y un acuerdo anclado en SAM, es una referencia y no una medida precisa.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\columnwidth]{matrices_confusion.png}
 \caption{Matrices de confusión por píxel de los dos modelos finales en los dos test, normalizadas por fila
@@ -690,7 +698,7 @@ Miramos uno por uno los errores por objeto del modelo final en los dos test: 21 
 predichos sin locación real) y 7 locaciones perdidas. Los clasificamos a ojo en seis tipos
 (Tabla~\ref{tab:errores}; un ejemplo de cada uno en la Figura~\ref{fig:errores}).
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{Errores por objeto del modelo final en los dos test, por tipo.}
 \label{tab:errores}
@@ -711,14 +719,13 @@ Total & 21 & 7 \\
 \end{tabular}
 \end{table}
 
-\begin{strip}
+\begin{figure*}[!tb]
 \centering
 \includegraphics[width=\textwidth]{errores_por_categoria.png}
-\captionof{figure}{Un ejemplo de cada tipo de error, recortado alrededor del error: T1, T2 y la comparación entre la
+\caption{Un ejemplo de cada tipo de error, recortado alrededor del error: T1, T2 y la comparación entre la
 máscara (contorno celeste) y la predicción (contorno rojo) sobre T2.}
 \label{fig:errores}
-\vspace{0.5em}
-\end{strip}
+\end{figure*}
 
 \textbf{A. Borde del recorte (10).} Locaciones cortadas por el borde: el modelo ve solo un pedazo, sin la forma
 rectangular ni el camino que la acompaña, y lo marca más chico o no lo marca. Es el error más común y es un
@@ -765,7 +772,7 @@ negativos.
 La Tabla~\ref{tab:backtesting} resume el backtesting con la regla principal ($N = 2$), y la
 Figura~\ref{fig:anticipacion} muestra la anticipación de cada locación.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{Backtesting del modelo final ($N = 2$): locaciones detectadas a tiempo, tarde y nunca, y mediana de la
 anticipación en meses, contada desde la primera detección y desde la confirmación.}
@@ -816,15 +823,14 @@ julio y octubre de 2019. La de 19 meses la revisamos a ojo: la locación se cons
 pozo llegó en mayo de 2021, así que la anticipación es real. Otras dos son locaciones a las que, al etiquetar, ya
 les habíamos tenido que correr T1 a veinticuatro meses antes porque se veían a los doce. No cambian la mediana.
 
-\begin{strip}
+\begin{figure*}[!tb]
 \centering
 \includegraphics[width=0.85\textwidth]{anticipacion.png}
-\captionof{figure}{Anticipación de cada locación nueva en el backtesting ($N = 2$), en Añelo (izquierda) y en la
+\caption{Anticipación de cada locación nueva en el backtesting ($N = 2$), en Añelo (izquierda) y en la
 zona externa (derecha). En azul las detectadas a tiempo, en rojo las tardías; la línea negra es la mediana
 (2 meses en las dos zonas) y la punteada separa a tiempo de tarde.}
 \label{fig:anticipacion}
-\vspace{0.5em}
-\end{strip}
+\end{figure*}
 
 \subsection{Detecciones sin registro}
 \label{sec:sin_registro}
@@ -837,7 +843,7 @@ et al.~\cite{ramachandran2024}, revisamos a ojo una muestra al azar de 20. Para 
 apareció y el mismo lugar en varios meses de 2019 a 2023, para distinguir una obra que queda de algo que va y
 viene (Tabla~\ref{tab:sin_registro} y Fig.~\ref{fig:sin_registro}).
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{Muestra de 20 detecciones sin registro, clasificadas a ojo.}
 \label{tab:sin_registro}
@@ -876,17 +882,16 @@ de errores, para el uso comercial son la falsa alarma menos grave: son actividad
 \textbf{Error (2).} Una mancha de 5 píxeles sobre una costura entre escenas de la mediana mensual y otra de 35
 píxeles donde no se ve ningún cambio. Las dos aparecen un solo mes.
 
-\begin{strip}
+\begin{figure*}[!tb]
 \centering
 \IfFileExists{figuras/sin_registro.png}{\includegraphics[width=0.85\textwidth]{sin_registro.png}}%
 {\figpend{Figura: ejemplos de detecciones sin registro}}
-\captionof{figure}{Ejemplos de detecciones sin registro del backtesting. Arriba T1 y abajo T2, seis meses después,
+\caption{Ejemplos de detecciones sin registro del backtesting. Arriba T1 y abajo T2, seis meses después,
 con lo que predice el modelo (contorno rojo). De izquierda a derecha: una obra nueva sin pozos (otra
 infraestructura), la costa de un embalse que se llenó, una mancha clara de invierno en una barda y barras de
 grava de un río en crecida.}
 \label{fig:sin_registro}
-\vspace{0.5em}
-\end{strip}
+\end{figure*}
 
 Las causas sugieren cómo bajar estas falsas alarmas. El filtro de 50 píxeles del análisis de errores sacaría 9 de
 las 16 que son cambio natural o error, pero también 2 de las 4 obras. Las del agua se pueden descartar con una

@@ -1,5 +1,5 @@
 """
-Acceso a Sentinel-2 y Cloud Score+ en Google Earth Engine (ADR-0010).
+Acceso a Sentinel-2 y Cloud Score+ en Google Earth Engine (README.md, «Decisiones de diseño»).
 
 Requiere el extra `gee` (`pip install -e .[gee]`) y una cuenta de GEE con un
 proyecto de Cloud registrado. Solo lo usa quien genera las imágenes mensuales.

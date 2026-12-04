@@ -1,5 +1,5 @@
 """
-Validar pares sin mover el mapa de QGIS: todo desde la terminal (docs/VALIDACION.md).
+Validar pares sin mover el mapa de QGIS: todo desde la terminal (README.md, «Etiquetado y validación»).
 
 Uso, parada en la carpeta del repo:
     python scripts/revisar_par.py siguiente              próximo par sin validar: arma la figura y la abre
