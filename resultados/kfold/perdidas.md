@@ -25,7 +25,7 @@ IoU val (mejor época) por fold. Cada fold es el mismo conjunto de pares en los 
 | 3 | 1, 11 | 29 (15) | 0,702 | 0,770 | 0,814 | 0,784 |
 | 4 | 2, 7 | 28 (16) | 0,755 | 0,838 | 0,816 | 0,835 |
 
-El fold 3 son los bloques 1 y 11, que eran el val fijo de la primera corrida (`resultados/entrenamientos/tabla.md`).
+El fold 3 son los bloques 1 y 11, que eran el val fijo de la primera corrida (val fijo de 29 pares y CE con pesos, reemplazada por este K-fold).
 
 ## Conclusión
 
