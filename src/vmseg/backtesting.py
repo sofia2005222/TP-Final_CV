@@ -302,12 +302,12 @@ def meses_backtesting(desde="2019-07", hasta="2023-12", paso=1):
     return [str(m) for m in pd.period_range(desde, hasta, freq="M")][::paso]
 
 
-def encuadres_backtesting(zona):
-    """Encuadres de los bloques de test de una zona (los de train y val no se usan)."""
+def encuadres_backtesting(zona, splits=SPLITS_BACKTESTING):
+    """Encuadres de los bloques de una zona cuyo split está en `splits` (por defecto, los de test)."""
     from vmseg.encuadres import encuadres
 
     e = encuadres(zona)
-    return e[e["split"].isin(SPLITS_BACKTESTING)].reset_index(drop=True)
+    return e[e["split"].isin(splits)].reset_index(drop=True)
 
 
 def leer_encuadres(ruta, encuadres):
@@ -366,6 +366,27 @@ def analizar_mes(mes, preds, encuadres, casos, pozos, margen=MARGEN):
     return capturas, detecciones
 
 
+def etiquetar_lugares(detecciones, distancia=100):
+    """
+    Copia de las detecciones (sin índice) con una columna `lugar`: dos detecciones a menos de
+    `distancia` m (entre centroides) son el mismo lugar, y se encadena.
+    """
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    from scipy.spatial import cKDTree
+
+    d = detecciones.reset_index(drop=True).copy()
+    if len(d) == 0:
+        return d.assign(lugar=pd.Series(dtype=int))
+    puntos = d[["x", "y"]].to_numpy(dtype=float)
+    pares = np.array(sorted(cKDTree(puntos).query_pairs(distancia)), dtype=int).reshape(-1, 2)
+    n = len(d)
+    grafo = coo_matrix((np.ones(len(pares)), (pares[:, 0], pares[:, 1])), shape=(n, n))
+    _, lugar = connected_components(grafo, directed=False)
+    d["lugar"] = lugar
+    return d
+
+
 def agrupar_detecciones(detecciones, distancia=100):
     """
     Junta las detecciones sin registro que son el mismo lugar: la misma mancha aparece en encuadres
@@ -376,20 +397,10 @@ def agrupar_detecciones(detecciones, distancia=100):
     distintos aparece) y area_max_px, ordenadas por meses de mayor a menor (las más persistentes primero:
     las que más vale la pena revisar a ojo, #22).
     """
-    from scipy.sparse import coo_matrix
-    from scipy.sparse.csgraph import connected_components
-    from scipy.spatial import cKDTree
-
     columnas = ["lugar", "x", "y", "primer_mes", "ultimo_mes", "meses", "area_max_px"]
     if len(detecciones) == 0:
         return pd.DataFrame(columns=columnas)
-    d = detecciones.reset_index(drop=True)
-    puntos = d[["x", "y"]].to_numpy(dtype=float)
-    pares = np.array(sorted(cKDTree(puntos).query_pairs(distancia)), dtype=int).reshape(-1, 2)
-    n = len(d)
-    grafo = coo_matrix((np.ones(len(pares)), (pares[:, 0], pares[:, 1])), shape=(n, n))
-    _, lugar = connected_components(grafo, directed=False)
-    d["lugar"] = lugar
+    d = etiquetar_lugares(detecciones, distancia)
     g = d.groupby("lugar").agg(x=("x", "mean"), y=("y", "mean"), primer_mes=("mes", "min"),
                                ultimo_mes=("mes", "max"), meses=("mes", "nunique"),
                                area_max_px=("area_px", "max")).reset_index()
