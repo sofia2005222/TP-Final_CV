@@ -5,6 +5,8 @@ Cada ejemplo devuelve T1 y T2 apiladas en un solo tensor: primero los canales de
 después los de T2. La fusión temprana usa ese tensor tal cual; la siamesa lo parte al
 medio. Así el bucle de entrenamiento de entrenar.py sirve para los dos modelos.
 """
+import os
+
 import albumentations as A
 import numpy as np
 import pandas as pd
@@ -19,6 +21,24 @@ from vmseg.recorte import BANDAS, LOCACION, PILETA
 B2, B4, B8, B11 = (BANDAS.index(b) for b in ("B2", "B4", "B8", "B11"))
 INDICES = ["NDVI", "NDBI", "BSI"]
 K_FOLDS = 5
+INDICE_NEGATIVOS_DIFICILES = "indice_negativos_dificiles.csv"   # en la carpeta de pares (#64)
+
+
+def leer_indice_entrenamiento(carpeta, negativos_dificiles=False):
+    """
+    indice.csv de la carpeta de pares, con la columna `negativo_dificil` (False). Con
+    `negativos_dificiles`, le suma las filas de indice_negativos_dificiles.csv (True), que están en un
+    archivo aparte para que los entrenamientos que no los piden no cambien.
+    """
+    indice = leer_indice_pares(carpeta).assign(negativo_dificil=False)
+    ruta = os.path.join(carpeta, INDICE_NEGATIVOS_DIFICILES)
+    if negativos_dificiles:
+        if not os.path.exists(ruta):
+            raise FileNotFoundError(f"Falta {ruta} (gs://vmseg-imagenes/pares/{INDICE_NEGATIVOS_DIFICILES})")
+        extra = pd.read_csv(ruta, dtype={"nota": str}).assign(negativo_dificil=True)
+        indice = pd.concat([indice, extra[[c for c in extra.columns if c in indice.columns]]],
+                           ignore_index=True)
+    return indice
 
 def calcular_indices(img):
     """
@@ -58,7 +78,8 @@ class ParesDataset(Dataset):
 
     def find_files(self):
         """ids de los pares del split, según indice.csv."""
-        indice = leer_indice_pares(self.config.data_root)
+        indice = leer_indice_entrenamiento(self.config.data_root,
+                                           getattr(self.config, "negativos_dificiles", False))
         return list(indice[(indice["split"] == self.split) & indice["validada"]]["id"])
 
 
@@ -148,10 +169,15 @@ def asignar_folds(indice, k=K_FOLDS):
     Todos los pares de un bloque van al mismo fold, así el modelo nunca se valida sobre un
     terreno vecino al que vio al entrenar. Los bloques se reparten de mayor a menor, cada uno
     al fold que tiene menos pares en ese momento, para que los folds queden parejos.
+
+    Los negativos difíciles (columna `negativo_dificil`, #64) no cuentan para repartir los bloques, así
+    los folds son los mismos con y sin ellos; cada uno va al fold de su bloque.
     Devuelve una Series indexada por id.
     """
     pares = indice[indice["split"].isin(["train", "val"]) & indice["validada"]]
-    tamanos = pares.groupby(["zona", "bloque"]).size().sort_values(ascending=False, kind="stable")
+    dificil = pares["negativo_dificil"].astype(bool) if "negativo_dificil" in pares else False
+    tamanos = (pares[~dificil] if "negativo_dificil" in pares else pares) \
+        .groupby(["zona", "bloque"]).size().sort_values(ascending=False, kind="stable")
 
     pares_por_fold = [0] * k
     fold_de_bloque = {}
@@ -160,6 +186,7 @@ def asignar_folds(indice, k=K_FOLDS):
         fold_de_bloque[bloque] = fold
         pares_por_fold[fold] += n
 
+    pares = pares[[(z, b) in fold_de_bloque for z, b in zip(pares["zona"], pares["bloque"])]]
     folds = [fold_de_bloque[(z, b)] for z, b in zip(pares["zona"], pares["bloque"])]
     return pd.Series(folds, index=pares["id"].values, name="fold")
 
@@ -188,7 +215,8 @@ def get_data_pares(config: DatasetConfig):
 
 def get_data_pares_fold(config: DatasetConfig, fold, k=K_FOLDS):
     """Loaders del K-fold por bloques: valida con el fold `fold` y entrena con los otros k-1."""
-    folds = asignar_folds(leer_indice_pares(config.data_root), k)
+    folds = asignar_folds(leer_indice_entrenamiento(config.data_root,
+                                                    getattr(config, "negativos_dificiles", False)), k)
     ids_train = folds.index[folds != fold]
     ids_val = folds.index[folds == fold]
 
@@ -216,7 +244,8 @@ def get_data_pares_fold(config: DatasetConfig, fold, k=K_FOLDS):
 
 def get_data_pares_final(config: DatasetConfig):
     """Loader del modelo final: entrena con todos los pares del K-fold (train + val), sin validación."""
-    ids = asignar_folds(leer_indice_pares(config.data_root)).index
+    ids = asignar_folds(leer_indice_entrenamiento(config.data_root,
+                                                  getattr(config, "negativos_dificiles", False))).index
 
     # la media y el desvío se calculan sobre todos los pares de entrenamiento
     mean, std = calcular_media_std_pares(ParesDataset(config, ids=ids))

@@ -17,7 +17,8 @@ class DatasetConfig:
         batch_size=8,
         num_workers=2,
         augment=False,
-        indices=False #True: Agrega NDVI, NDBI y BSI como canales
+        indices=False, #True: Agrega NDVI, NDBI y BSI como canales
+        negativos_dificiles=False,  # True: suma los pares de indice_negativos_dificiles.csv (#64, #65)
     ):
         self.data_root = data_root
         self.bandas = list(bandas)
@@ -26,6 +27,7 @@ class DatasetConfig:
         self.num_workers = num_workers
         self.augment = augment
         self.indices = indices
+        self.negativos_dificiles = negativos_dificiles
 
 
 class TrainingConfig:
