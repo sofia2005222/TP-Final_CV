@@ -21,6 +21,7 @@
 \usepackage[font=small,labelfont=bf]{caption}
 \usepackage{enumitem}
 \usepackage[hidelinks]{hyperref}
+\usepackage{float}             % [H]: la figura va exactamente donde está en el texto
 \usepackage{stfloats}           % figuras anchas (figure*) también al pie de la página actual
 \usepackage[section]{placeins}  % ninguna figura se pasa a la sección siguiente
 \usepackage{tikz}
@@ -231,16 +232,15 @@ implementación de la librería \texttt{segmentation\_models\_pytorch}~\cite{smp
 No buscamos todas las locaciones de una imagen sino las que aparecieron entre dos fechas, T1 y T2: es una tarea
 de detección de cambios. Hay dos formas de darle las dos fechas a una U-Net~\cite{daudt2018siam}. La más simple
 es la \textbf{fusión temprana}: apilar las bandas de T1 y T2 como si fueran una sola imagen con el doble de
-canales, y dejar que la red aprenda a compararlas desde la primera capa. La otra es una \textbf{red siamesa}: el
-mismo encoder, con los mismos pesos, procesa T1 y T2 por separado, y el decoder recibe una combinación de las
+canales, y dejar que la red aprenda a compararlas desde la primera capa. La otra es una \textbf{red siamesa}
+(Figura~\ref{fig:siamesa}): el mismo encoder, con los mismos pesos, procesa T1 y T2 por separado, y el decoder recibe una combinación de las
 dos representaciones. En la variante utilizada, FC-Siam-diff, esa combinación es el valor absoluto de la
 diferencia entre las características de las dos fechas en cada nivel. Compartir el encoder obliga a describir
 las dos fechas de la misma manera, así que la diferencia resalta lo que cambió en el terreno. La contrapartida
 es que la red ya no puede aprender comparaciones arbitrarias entre las bandas de las dos fechas, como sí puede
-la fusión temprana. Cuál de las dos funciona mejor es la hipótesis H4. La Figura~\ref{fig:siamesa} muestra el
-esquema de la red siamesa.
+la fusión temprana. Cuál de las dos funciona mejor es la hipótesis H4.
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\columnwidth]{siamesa.png}
 \caption{Red siamesa FC-Siam-diff. El mismo encoder ResNet-34, con los mismos pesos, procesa T1 y T2 por
