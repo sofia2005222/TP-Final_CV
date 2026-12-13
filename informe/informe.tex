@@ -198,16 +198,18 @@ tierra. Las bandas infrarrojas agregan información que el ojo no ve: la vegetac
 así que al desmontar ese reflejo cae, y el SWIR responde a la humedad y a la textura del suelo, por lo que
 distingue el suelo removido y compactado del suelo natural. Las bandas SWIR las remuestreamos a 10~m para
 apilarlas con las demás. A partir de las bandas se calculan índices normalizados entre $-1$ y $1$: el NDVI
-de vegetación~\cite{rouse1974}, el NDBI de superficie construida o compactada~\cite{zha2003} y el BSI de suelo
-desnudo~\cite{rikimaru2002}:
+de vegetación~\cite{rouse1974}, el NDBI de superficie construida o compactada~\cite{zha2003}, el BSI de suelo
+desnudo~\cite{rikimaru2002}, el NDSI de nieve~\cite{hall1995} y el NDWI de agua~\cite{mcfeeters1996}:
 \begin{align}
 \mathrm{NDVI} &= \frac{B8 - B4}{B8 + B4} \label{eq:ndvi}\\
 \mathrm{NDBI} &= \frac{B11 - B8}{B11 + B8} \label{eq:ndbi}\\
-\mathrm{BSI} &= \frac{(B11 + B4) - (B8 + B2)}{(B11 + B4) + (B8 + B2)} \label{eq:bsi}
+\mathrm{BSI} &= \frac{(B11 + B4) - (B8 + B2)}{(B11 + B4) + (B8 + B2)} \label{eq:bsi}\\
+\mathrm{NDSI} &= \frac{B3 - B11}{B3 + B11} \label{eq:ndsi}\\
+\mathrm{NDWI} &= \frac{B3 - B8}{B3 + B8} \label{eq:ndwi}
 \end{align}
 El NDVI baja donde se saca la vegetación, así que la resta del NDVI entre dos fechas resalta las locaciones
-nuevas; la usamos para etiquetar (Sección~\ref{sec:pares}). Los tres índices son además una de las entradas
-de la hipótesis H1.
+nuevas; la usamos para etiquetar (Sección~\ref{sec:pares}). NDVI, NDBI y BSI son además una de las entradas
+de la hipótesis H1; NDSI y NDWI los usamos para analizar los errores y en la línea de base sin aprendizaje.
 
 \subsection{Segmentación semántica y U-Net}
 % Agus (marco teórico del modelo).
@@ -432,10 +434,10 @@ los mismos pares con los que se entrena la red y recibe el mismo post-procesamie
 locación si, a la vez:
 \begin{itemize}[leftmargin=*,itemsep=1pt]
   \item \textbf{se aclaró:} el brillo visible (promedio de B2, B3 y B4) sube más que un umbral;
-  \item \textbf{perdió vegetación:} el NDVI $= (\mathrm{B8} - \mathrm{B4})/(\mathrm{B8} + \mathrm{B4})$ baja más que un umbral;
-  \item \textbf{cambió el suelo:} el BSI $= ((\mathrm{B11} + \mathrm{B4}) - (\mathrm{B8} + \mathrm{B2}))/((\mathrm{B11} + \mathrm{B4}) + (\mathrm{B8} + \mathrm{B2}))$ cambia más que un umbral;
-  \item \textbf{no es nieve ni agua:} en T2, el NDSI $= (\mathrm{B3} - \mathrm{B11})/(\mathrm{B3} + \mathrm{B11})$ y el
-  NDWI $= (\mathrm{B3} - \mathrm{B8})/(\mathrm{B3} + \mathrm{B8})$ quedan por debajo de un umbral.
+  \item \textbf{perdió vegetación:} el NDVI (Ec.~\ref{eq:ndvi}) baja más que un umbral;
+  \item \textbf{cambió el suelo:} el BSI (Ec.~\ref{eq:bsi}) cambia más que un umbral;
+  \item \textbf{no es nieve ni agua:} en T2, el NDSI (Ec.~\ref{eq:ndsi}) y el NDWI (Ec.~\ref{eq:ndwi}) quedan
+  por debajo de un umbral.
 \end{itemize}
 Después se aplican una apertura y un cierre morfológicos (cuadrado de $3 \times 3$), que sacan píxeles sueltos y
 tapan huecos, y se descartan los objetos de menos de 50 píxeles, como con la red
@@ -807,7 +809,7 @@ efecto del recorte, no del terreno: con ventanas superpuestas se resuelven 6 de 
 
 \textbf{B. Nieve o nubes (7).} Manchas claras que aparecen en T2 y no en T1, seis de ellas en cuatro pares del mismo
 bloque de Añelo. En esos cuatro, T2 es de junio a octubre y T1, de noviembre a marzo. El índice de nieve
-NDSI = (B3 $-$ B11)/(B3 + B11) de esos píxeles sube entre T1 y T2 en todos los pares y, en dos, supera al de
+NDSI (Ec.~\ref{eq:ndsi}) de esos píxeles sube entre T1 y T2 en todos los pares y, en dos, supera al de
 cualquier locación bien detectada. No llega al valor de la nieve pura (0,4), así que lo interpretamos como nieve
 parcial que la mediana del mes no llegó a filtrar.
 
@@ -1090,6 +1092,15 @@ from TM imagery,'' \emph{International Journal of Remote Sensing}, vol.~24, n.~3
 \bibitem{rikimaru2002}
 A.~Rikimaru, P.~S.~Roy y S.~Miyatake, ``Tropical forest cover density mapping,'' \emph{Tropical Ecology},
 vol.~43, n.~1, pp.~39--47, 2002.
+
+\bibitem{hall1995}
+D.~K.~Hall, G.~A.~Riggs y V.~V.~Salomonson, ``Development of methods for mapping global snow cover using
+moderate resolution imaging spectroradiometer data,'' \emph{Remote Sensing of Environment}, vol.~54, n.~2,
+pp.~127--140, 1995.
+
+\bibitem{mcfeeters1996}
+S.~K.~McFeeters, ``The use of the Normalized Difference Water Index (NDWI) in the delineation of open water
+features,'' \emph{International Journal of Remote Sensing}, vol.~17, n.~7, pp.~1425--1432, 1996.
 
 \bibitem{kirillov2023}
 A.~Kirillov \emph{et al.}, ``Segment Anything,'' en \emph{ICCV}, 2023.
