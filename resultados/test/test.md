@@ -12,6 +12,10 @@
 | Siamesa | Externo | 83 | 45 | 0,802 | 0,890 | 66 | 10 | 5 | 0,868 | 0,930 |
 | Fusión temprana | Añelo | 52 | 30 | 0,737 | 0,849 | 37 | 13 | 4 | 0,740 | 0,902 |
 | Fusión temprana | Externo | 83 | 45 | 0,725 | 0,840 | 62 | 11 | 9 | 0,849 | 0,873 |
+| Línea de base: reglas multiespectrales | Añelo | 52 | 30 | 0,482 | — | 33 | 13 | 8 | 0,717 | 0,805 |
+| Línea de base: reglas multiespectrales | Externo | 83 | 45 | 0,410 | — | 44 | 29 | 27 | 0,603 | 0,620 |
+
+La línea de base sin aprendizaje (`resultados/linea_base/linea_base.md`) usa reglas sobre el cambio de brillo, NDVI y BSI con umbrales elegidos en train + val, e incluye el filtro de 50 px; con ese mismo filtro, la siamesa da 0,780 y 0,803. La siamesa la supera por +0,30 (IC 95 % [0,18; 0,43]) en Añelo y +0,39 ([0,31; 0,48]) en la zona externa.
 
 "Con locación" cuenta los pares cuya máscara tiene algún píxel de locación. En `test_anelo` son 30 y no 28 (los positivos del dataset) porque en 2 pares negativos la validación encontró una locación nueva que no figura en el padrón.
 

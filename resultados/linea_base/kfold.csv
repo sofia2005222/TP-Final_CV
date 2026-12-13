@@ -1,0 +1,11 @@
+linea_base,fold,pares_val,iou_val
+reglas multiespectrales,0,31,0.28227406811477607
+reglas multiespectrales,1,33,0.33246028582816145
+reglas multiespectrales,2,31,0.5275999516849861
+reglas multiespectrales,3,31,0.2124731725792198
+reglas multiespectrales,4,33,0.42561037639877924
+solo brillo,0,31,0.27492862429946074
+solo brillo,1,33,0.30292864266932634
+solo brillo,2,31,0.36414592437773136
+solo brillo,3,31,0.41360544217687073
+solo brillo,4,33,0.46412583182093164

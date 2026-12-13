@@ -1,0 +1,7 @@
+split,comparacion,diferencia,ic95_inf,ic95_sup
+test_anelo,siamesa − línea de base: reglas multiespectrales,0.28916378721430813,0.16249069939082317,0.4141306512555228
+test_anelo,siamesa + objetos ≥ 50 px − línea de base: reglas multiespectrales,0.29741358230143644,0.17533238713390792,0.433672079665855
+test_anelo,línea de base: reglas multiespectrales − línea de base: solo brillo,0.1856565668195756,0.09092129008727595,0.2655275969855956
+test_externo,siamesa − línea de base: reglas multiespectrales,0.3924603252966988,0.3054794344637736,0.4776643318610639
+test_externo,siamesa + objetos ≥ 50 px − línea de base: reglas multiespectrales,0.3929364599792195,0.3084543867430487,0.4756696825565846
+test_externo,línea de base: reglas multiespectrales − línea de base: solo brillo,-0.014617413551766933,-0.0889145713099627,0.046927985018693844
