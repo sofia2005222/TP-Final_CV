@@ -20,6 +20,8 @@ data/*
 !data/indice_pares.csv
 !data/correcciones_pares.csv
 !data/correcciones_locaciones.csv
+!data/candidatos_negativos_dificiles.csv
+!data/negativos_manuales.csv
 runs/
 *.pt
 *.pth
