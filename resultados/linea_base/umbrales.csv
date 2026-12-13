@@ -1,0 +1,19 @@
+linea_base,eleccion,brillo,ndvi,bsi,ndsi,ndwi,morfologia,minimo
+reglas multiespectrales,fold 0,0.08,0.05,<0.0,,0.0,True,50
+reglas multiespectrales,fold 1,0.06,0.03,<0.02,,0.0,True,50
+reglas multiespectrales,fold 2,0.06,0.05,<0.0,,,True,50
+reglas multiespectrales,fold 3,0.08,0.02,<0.0,,0.0,True,50
+reglas multiespectrales,fold 4,0.08,0.03,<0.02,,0.0,True,50
+solo brillo,fold 0,0.1,,,,,False,50
+solo brillo,fold 1,0.1,,,,,False,50
+solo brillo,fold 2,0.1,,,,,False,50
+solo brillo,fold 3,0.1,,,,,False,50
+solo brillo,fold 4,0.1,,,,,False,50
+todas las reglas,train + val,0.06,0.03,<0.02,,0.0,True,50
+sin brillo,train + val,,0.07,<0.0,,0.0,True,50
+sin NDVI,train + val,0.08,,<0.04,,0.0,False,50
+sin BSI,train + val,0.1,0.03,,,0.0,False,50
+sin filtro de nieve (NDSI),train + val,0.06,0.03,<0.02,,0.0,True,50
+sin filtro de agua (NDWI),train + val,0.06,0.03,<0.02,0.2,,True,50
+sin morfología,train + val,0.08,0.05,<0.02,,0.0,False,50
+solo brillo (línea de base anterior),train + val,0.1,,,,,False,50
