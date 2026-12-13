@@ -1,6 +1,6 @@
 # Línea de base sin aprendizaje: reglas multiespectrales
 
-**Objetivo.** Medir cuánto del desempeño de la red viene de lo que aprende y no de que una locación sea, simplemente, un píxel que cambió. Para que la comparación sea exigente, la línea de base es "benevolente": usa las seis bandas, sus umbrales se eligen con los mismos pares que la red usa para entrenar y recibe el mismo post-procesamiento que la red (filtro de 50 px) más una limpieza morfológica.
+**Objetivo.** Medir cuánto del desempeño de la red viene de lo que aprende y no de que una locación sea, simplemente, un píxel que cambió. Para que la comparación sea justa, la línea de base se arma lo más competitiva posible: usa las seis bandas, sus umbrales se eligen con los mismos pares que la red usa para entrenar y recibe el mismo post-procesamiento que la red (filtro de 50 px) más una limpieza morfológica.
 
 **Configuración.** Código en `src/vmseg/linea_base.py`; experimento en `scripts/linea_base_indices.py`. Se comparan dos líneas de base:
 

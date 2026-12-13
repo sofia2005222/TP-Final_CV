@@ -2,7 +2,7 @@
 Línea de base sin aprendizaje: reglas físicas multiespectrales sobre el cambio entre T1 y T2.
 
 Sirve para ver cuánto del desempeño de la red viene de lo que aprende (forma, tamaño, contexto) y no
-solo de que una locación es un píxel que cambió. Es una línea de base "benevolente": usa las seis
+solo de que una locación es un píxel que cambió. Se arma lo más competitiva posible: usa las seis
 bandas, sus umbrales se eligen con los mismos pares que la red usa para entrenar y recibe el mismo
 post-procesamiento (morfología y filtro de tamaño mínimo).
 
