@@ -139,7 +139,8 @@ def elegidos_a_csv(candidatos, elegidos):
     filas = []
     for i, tipo in elegidos.items():
         r = c.loc[i].to_dict()
+        r["id_galeria"] = i
         r["tipo_automatico"] = r["tipo"]
         r["tipo"] = tipo or r["tipo"]
         filas.append(r)
-    return pd.DataFrame(filas).drop(columns=[], errors="ignore")
+    return pd.DataFrame(filas)

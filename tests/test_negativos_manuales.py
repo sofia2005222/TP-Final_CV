@@ -69,6 +69,7 @@ def test_candidatos_un_lugar_por_mancha_y_descartes():
 
     out = elegidos_a_csv(c, {0: "salitral"})
     assert out.iloc[0]["tipo"] == "salitral" and out.iloc[0]["tipo_automatico"] == "nieve"
+    assert out.iloc[0]["id_galeria"] == 0
 
 
 def test_pozo_nuevo_cerca_descarta():
