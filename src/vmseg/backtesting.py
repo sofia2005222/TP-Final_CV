@@ -366,6 +366,24 @@ def analizar_mes(mes, preds, encuadres, casos, pozos, margen=MARGEN):
     return capturas, detecciones
 
 
+def etiquetar_lugares(detecciones, distancia=100):
+    """
+    Las detecciones con una columna `lugar`: dos detecciones a menos de `distancia` m (entre centroides)
+    son el mismo lugar, y se encadena (ver `agrupar_detecciones`).
+    """
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    from scipy.spatial import cKDTree
+
+    d = detecciones.reset_index(drop=True)
+    puntos = d[["x", "y"]].to_numpy(dtype=float)
+    pares = np.array(sorted(cKDTree(puntos).query_pairs(distancia)), dtype=int).reshape(-1, 2)
+    n = len(d)
+    grafo = coo_matrix((np.ones(len(pares)), (pares[:, 0], pares[:, 1])), shape=(n, n))
+    _, lugar = connected_components(grafo, directed=False)
+    return d.assign(lugar=lugar)
+
+
 def agrupar_detecciones(detecciones, distancia=100):
     """
     Junta las detecciones sin registro que son el mismo lugar: la misma mancha aparece en encuadres
@@ -376,20 +394,10 @@ def agrupar_detecciones(detecciones, distancia=100):
     distintos aparece) y area_max_px, ordenadas por meses de mayor a menor (las más persistentes primero:
     las que más vale la pena revisar a ojo, #22).
     """
-    from scipy.sparse import coo_matrix
-    from scipy.sparse.csgraph import connected_components
-    from scipy.spatial import cKDTree
-
     columnas = ["lugar", "x", "y", "primer_mes", "ultimo_mes", "meses", "area_max_px"]
     if len(detecciones) == 0:
         return pd.DataFrame(columns=columnas)
-    d = detecciones.reset_index(drop=True)
-    puntos = d[["x", "y"]].to_numpy(dtype=float)
-    pares = np.array(sorted(cKDTree(puntos).query_pairs(distancia)), dtype=int).reshape(-1, 2)
-    n = len(d)
-    grafo = coo_matrix((np.ones(len(pares)), (pares[:, 0], pares[:, 1])), shape=(n, n))
-    _, lugar = connected_components(grafo, directed=False)
-    d["lugar"] = lugar
+    d = etiquetar_lugares(detecciones, distancia)
     g = d.groupby("lugar").agg(x=("x", "mean"), y=("y", "mean"), primer_mes=("mes", "min"),
                                ultimo_mes=("mes", "max"), meses=("mes", "nunique"),
                                area_max_px=("area_px", "max")).reset_index()
