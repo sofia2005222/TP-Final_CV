@@ -240,16 +240,16 @@ es que la red ya no puede aprender comparaciones arbitrarias entre las bandas de
 la fusión temprana. Cuál de las dos funciona mejor es la hipótesis H4. La Figura~\ref{fig:siamesa} muestra el
 esquema de la red siamesa.
 
-\begin{figure*}[!tb]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.9\textwidth]{siamesa.png}
+\includegraphics[width=\columnwidth]{siamesa.png}
 \caption{Red siamesa FC-Siam-diff. El mismo encoder ResNet-34, con los mismos pesos, procesa T1 y T2 por
 separado. En cada nivel se calcula el valor absoluto de la diferencia entre las características de las dos
 fechas: la del nivel más profundo entra al decoder U-Net y las demás llegan como conexiones de salto al bloque
 de la misma resolución (líneas punteadas). La salida es la máscara de locación nueva, acá la real del par
 \texttt{anelo\_b11\_e8\_843}, sobre T2.}
 \label{fig:siamesa}
-\end{figure*}
+\end{figure}
 
 \subsection{Funciones de pérdida}
 % Agus. resultados/kfold/perdidas.md.

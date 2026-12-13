@@ -29,23 +29,23 @@ def rgb(cual):
         return f.read([3, 2, 1]).transpose(1, 2, 0)
 
 
-def flecha(ax, x0, y0, x1, y1, color=GRIS, ls="-", lw=1.2):
+def flecha(ax, x0, y0, x1, y1, color=GRIS, ls="-", lw=0.7):
     ax.annotate("", xy=(x1, y1), xytext=(x0, y0),
-                arrowprops=dict(arrowstyle="-|>", color=color, lw=lw, ls=ls, mutation_scale=9, shrinkA=0, shrinkB=0))
+                arrowprops=dict(arrowstyle="-|>", color=color, lw=lw, ls=ls, mutation_scale=5, shrinkA=0, shrinkB=0))
 
 
 def bloque(ax, xc, yc, ancho, alto, color):
     ax.add_patch(FancyBboxPatch((xc - ancho / 2, yc - alto / 2), ancho, alto, boxstyle="round,pad=0,rounding_size=0.06",
-                                fc=color, ec=GRIS, lw=0.9, zorder=2))
+                                fc=color, ec=GRIS, lw=0.5, zorder=2))
 
 
 def imagen(ax, img, x0, y0, lado, titulo=None, borde=None):
     ax.imshow(img, extent=(x0, x0 + lado, y0, y0 + lado), zorder=1, interpolation="bilinear")
     if borde:
-        ax.add_patch(plt.Rectangle((x0, y0), lado, lado, fill=False, ec=borde, lw=1.5, zorder=3))
+        ax.add_patch(plt.Rectangle((x0, y0), lado, lado, fill=False, ec=borde, lw=0.9, zorder=3))
     if titulo:
-        ax.text(x0 + 0.06, y0 + lado - 0.06, titulo, ha="left", va="top", fontsize=8, fontweight="bold",
-                color="white", bbox=dict(fc="black", ec="none", pad=1.5), zorder=4)
+        ax.text(x0 + 0.06, y0 + lado - 0.06, titulo, ha="left", va="top", fontsize=5, fontweight="bold",
+                color="white", bbox=dict(fc="black", ec="none", pad=0.8), zorder=4)
 
 
 def main():
@@ -59,9 +59,9 @@ def main():
     salida[mask] = salida[mask] * 0.35 + np.array([0.88, 0.48, 0.22]) * 0.65
     salida[borde] = [0.88, 0.48, 0.22]
 
-    fig, ax = plt.subplots(figsize=(7.2, 2.6))
-    ax.set_xlim(0, 15.2)
-    ax.set_ylim(-2.75, 3.3)
+    fig, ax = plt.subplots(figsize=(3.45, 1.3))
+    ax.set_xlim(0, 15.0)
+    ax.set_ylim(-2.65, 3.6)
     ax.set_aspect("equal")
     ax.axis("off")
 
@@ -79,20 +79,20 @@ def main():
         flecha(ax, x, separacion, x, 0.2)
         flecha(ax, x, -separacion, x, -0.2)
         ax.add_patch(Circle((x, 0), 0.2, fc=NARANJA, ec="none", zorder=3))
-        ax.text(x, -0.015, "−", ha="center", va="center", color="white", fontsize=10, fontweight="bold", zorder=4)
+        ax.text(x, -0.015, "−", ha="center", va="center", color="white", fontsize=6, fontweight="bold", zorder=4)
     for i in range(3):
-        flecha(ax, xs[i] + 0.21, yc_arriba[i], xs[i + 1] - 0.21, yc_arriba[i + 1], lw=0.9)
-        flecha(ax, xs[i] + 0.21, yc_abajo[i], xs[i + 1] - 0.21, yc_abajo[i + 1], lw=0.9)
+        flecha(ax, xs[i] + 0.21, yc_arriba[i], xs[i + 1] - 0.21, yc_arriba[i + 1], lw=0.55)
+        flecha(ax, xs[i] + 0.21, yc_abajo[i], xs[i + 1] - 0.21, yc_abajo[i + 1], lw=0.55)
     flecha(ax, 0.05 + lado + 0.1, separacion + lado / 2, xs[0] - 0.25, yc_arriba[0])
     flecha(ax, 0.05 + lado + 0.1, -separacion - lado / 2, xs[0] - 0.25, yc_abajo[0])
-    ax.text(4.0, 3.2, "Encoder ResNet-34", fontsize=8.5, fontweight="bold", ha="center", va="center")
-    ax.text(4.0, 2.9, "mismos pesos para T1 y T2", fontsize=7.5, color=GRIS, ha="center", va="center")
-    ax.text(2.15, 0, r"$|f_2 - f_1|$", fontsize=9, color=NARANJA, ha="right", va="center")
+    ax.text(4.0, 3.45, "Encoder ResNet-34", fontsize=5.5, fontweight="bold", ha="center", va="center")
+    ax.text(4.0, 2.95, "mismos pesos para T1 y T2", fontsize=5, color=GRIS, ha="center", va="center")
+    ax.text(2.15, 0, r"$|f_2 - f_1|$", fontsize=6, color=NARANJA, ha="right", va="center")
 
     # decoder: cada bloque recibe la diferencia del nivel de su resolución (conexiones de salto)
     xd = [7.2, 8.2, 9.2, 10.2]
     altos_d = altos[::-1]
-    flecha(ax, xs[3] + 0.2, 0, xd[0] - 0.22, 0, color=NARANJA, lw=1.3)
+    flecha(ax, xs[3] + 0.2, 0, xd[0] - 0.22, 0, color=NARANJA, lw=0.8)
     for i, (x, a) in enumerate(zip(xd, altos_d)):
         bloque(ax, x, 0, 0.42, a, DEC)
         if i < 3:
@@ -100,17 +100,17 @@ def main():
     for k, nivel in enumerate([2, 1, 0]):              # niveles 3, 2 y 1 → bloques 2, 3 y 4 del decoder
         x0, x1 = xs[nivel], xd[k + 1]
         y = -0.5 - 0.2 * k
-        ax.plot([x0 + 0.14, x0 + 0.14, x1], [-0.14, y, y], color=NARANJA, lw=1.0, ls=(0, (3, 2)), zorder=1.5)
-        flecha(ax, x1, y, x1, -altos_d[k + 1] / 2, color=NARANJA, lw=1.0)
-    ax.text(8.7, 1.05, "Decoder U-Net", fontsize=8.5, fontweight="bold", ha="center")
+        ax.plot([x0 + 0.14, x0 + 0.14, x1], [-0.14, y, y], color=NARANJA, lw=0.6, ls=(0, (3, 2)), zorder=1.5)
+        flecha(ax, x1, y, x1, -altos_d[k + 1] / 2, color=NARANJA, lw=0.6)
+    ax.text(8.7, 1.05, "Decoder U-Net", fontsize=5.5, fontweight="bold", ha="center")
 
     flecha(ax, xd[3] + 0.22, 0, 11.35, 0)
     lado_s = 3.4
     imagen(ax, salida, 11.5, -lado_s / 2, lado_s, borde=NARANJA)
-    ax.text(11.5 + lado_s / 2, lado_s / 2 + 0.15, "Máscara de locación nueva", fontsize=8.5, fontweight="bold",
+    ax.text(11.5 + lado_s / 2, lado_s / 2 + 0.15, "Máscara", fontsize=5.5, fontweight="bold",
             color=NARANJA, ha="center", va="bottom")
 
-    fig.savefig(SALIDA, dpi=300, bbox_inches="tight", facecolor="white")
+    fig.savefig(SALIDA, dpi=500, bbox_inches="tight", facecolor="white")
     print(SALIDA)
 
 
