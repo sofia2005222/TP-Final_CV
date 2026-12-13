@@ -1,6 +1,6 @@
 # Línea de base sin aprendizaje: reglas multiespectrales
 
-**Objetivo.** Medir cuánto del desempeño de la red viene de lo que aprende y no de que una locación sea, simplemente, un píxel que cambió. Para que la comparación sea exigente, la línea de base es "benevolente": usa las seis bandas, sus umbrales se eligen con los mismos pares que la red usa para entrenar y recibe el mismo post-procesamiento que la red (filtro de 50 px) más una limpieza morfológica.
+**Objetivo.** Medir cuánto del desempeño de la red viene de lo que aprende y no de que una locación sea, simplemente, un píxel que cambió. Para que la comparación sea justa, la línea de base se arma lo más competitiva posible: usa las seis bandas, sus umbrales se eligen con los mismos pares que la red usa para entrenar y recibe el mismo post-procesamiento que la red (filtro de 50 px) más una limpieza morfológica.
 
 **Configuración.** Código en `src/vmseg/linea_base.py`; experimento en `scripts/linea_base_indices.py`. Se comparan dos líneas de base:
 
@@ -88,7 +88,7 @@ Para cada variante se elige la mejor combinación en train + val **sin** esa reg
 
 ## Conclusiones
 
-- **La red no se explica con reglas físicas.** Aun con seis bandas, umbrales ajustados con los datos de entrenamiento y el mismo post-procesamiento, la mejor línea de base llega a la mitad del IoU de la siamesa (0,48 y 0,41 contra 0,78 y 0,80) y encuentra 8 de cada 10 locaciones en Añelo y 6 de cada 10 en la zona externa, contra más de 9 de cada 10. Las diferencias son de +0,30 y +0,39 de IoU, con intervalos lejos de 0. El aporte de la red viene de lo que aprende y las reglas por píxel no pueden ver: la forma, el tamaño y el contexto de la locación.
+- **La red no se explica con reglas físicas.** Aun con seis bandas, umbrales ajustados con los datos de entrenamiento y el mismo post-procesamiento, la mejor línea de base queda 0,30 y 0,39 de IoU por debajo de la siamesa (0,48 y 0,41 contra 0,78 y 0,80) y encuentra 8 de cada 10 locaciones en Añelo y 6 de cada 10 en la zona externa, contra más de 9 de cada 10. Las diferencias son de +0,30 y +0,39 de IoU, con intervalos lejos de 0. El aporte de la red viene de lo que aprende y las reglas por píxel no pueden ver: la forma, el tamaño y el contexto de la locación.
 - **Los índices ayudan, pero no generalizan.** Combinar brillo, NDVI y BSI mejora a la línea de base de solo brillo en Añelo (+0,19 de IoU, significativo), pero no en la zona externa ni en el promedio del K-fold, donde además es menos estable entre folds. Un umbral fijo sobre un índice depende del suelo y de la estación de cada lugar; la red, en cambio, rinde igual en la zona externa que en Añelo.
 - **Las reglas "de libro" no se trasladan directo a este paisaje.** En la estepa el NDVI casi no cambia y el BSI baja en vez de subir, porque el ripio de la locación es más claro en el visible que el suelo natural. La regla útil es la del signo opuesto al esperado.
 - **Los filtros de nieve y de agua no se eligen.** En train + val casi no hay nieve ni agua, así que no mejoran el IoU y la búsqueda los deja apagados o sin efecto. Con un umbral de NDSI elegido mirando el test se sacarían las falsas alarmas de nieve del bloque 12 de Añelo, pero eso sesgaría la comparación a favor de la línea de base.
