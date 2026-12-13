@@ -1,0 +1,11 @@
+id,split,tipo,cy,cx,categoria,comentario,sigue_con_ventanas
+anelo_b03_e8_769,test_anelo,FN,83,17,A_borde,locación cortada por el borde izquierdo; el modelo marca 2 px,True
+anelo_b03_e8_769,test_anelo,FP,81,15,A_borde,"pedazo de la locación perdida, en el borde",True
+anelo_b03_e8_769,test_anelo,FP,85,20,A_borde,"pedazo de la locación perdida, en el borde",True
+anelo_b14_e2_837,test_anelo,FN,43,0,A_borde,franja de 28 px de una locación cortada por el borde,False
+anelo_b15_e3_871,test_anelo,FP,48,4,A_borde,locación nueva que asoma por el borde y no es la del par,False
+externa_b10_e14_891,test_externo,FN,236,4,A_borde,locación cortada por el borde inferior izquierdo,False
+externa_b10_e14_891,test_externo,FP,238,8,A_borde,"pedazo de la locación perdida, en el borde",False
+externa_b11_e0_778,test_externo,FP,173,7,A_borde,cambio que asoma por el borde izquierdo (4 px),True
+externa_b11_e7_neg,test_externo,FN,251,133,A_borde,locación cortada por el borde inferior,False
+externa_b11_e7_neg,test_externo,FP,251,132,A_borde,"pedazo de la locación perdida, en el borde",False
