@@ -44,3 +44,28 @@ def test_loaders_de_un_fold_no_se_mezclan(tmp_path):
     assert ids_train.isdisjoint(ids_val)
     assert ids_train | ids_val == set(folds.index)
     assert len(mean) == len(config.bandas)
+
+def test_negativos_dificiles_no_cambian_los_folds():
+    indice = _indice()
+    sin = asignar_folds(indice, k=5)
+    # 30 negativos difíciles en dos bloques de train: no cuentan para repartir los bloques
+    extra = pd.DataFrame([dict(id=f"hn_{i}", zona="anelo", bloque=0 if i < 25 else 4, split="train",
+                               validada=True) for i in range(30)])
+    con = asignar_folds(pd.concat([indice.assign(negativo_dificil=False),
+                                   extra.assign(negativo_dificil=True)], ignore_index=True), k=5)
+    assert (con.loc[sin.index] == sin).all()
+    assert len(con) == len(sin) + 30
+    assert con["hn_0"] == sin["anelo_b0_0"] and con["hn_29"] == sin["anelo_b4_0"]
+
+
+def test_leer_indice_entrenamiento(tmp_path):
+    from vmseg.dataset_pares import INDICE_NEGATIVOS_DIFICILES, leer_indice_entrenamiento
+
+    generar_pares_falsos(tmp_path, n=4, tamano=32)
+    base = leer_indice_entrenamiento(tmp_path)
+    assert not base["negativo_dificil"].any()
+    fila = pd.read_csv(tmp_path / "indice.csv").iloc[[0]].assign(id="hn_0")
+    fila.to_csv(tmp_path / INDICE_NEGATIVOS_DIFICILES, index=False)
+    assert len(leer_indice_entrenamiento(tmp_path)) == len(base)          # sin pedirlos, no están
+    con = leer_indice_entrenamiento(tmp_path, negativos_dificiles=True)
+    assert len(con) == len(base) + 1 and con.set_index("id").loc["hn_0", "negativo_dificil"]
