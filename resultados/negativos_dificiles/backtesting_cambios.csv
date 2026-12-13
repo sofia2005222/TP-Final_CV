@@ -1,0 +1,14 @@
+locacion_id,zona,estado_actual,anticipacion_actual,estado_nuevo,anticipacion_nuevo
+672,externa,a tiempo,1.0,a tiempo,2.0
+736,anelo,a tiempo,1.0,a tiempo,0.0
+734,externa,a tiempo,4.0,a tiempo,3.0
+784,externa,tarde,-1.0,a tiempo,0.0
+785,anelo,a tiempo,2.0,a tiempo,1.0
+837,anelo,a tiempo,2.0,a tiempo,1.0
+852,anelo,a tiempo,3.0,a tiempo,2.0
+875,externa,a tiempo,3.0,a tiempo,2.0
+848,externa,a tiempo,2.0,a tiempo,1.0
+824,externa,a tiempo,0.0,a tiempo,1.0
+922,anelo,a tiempo,0.0,tarde,-1.0
+869,externa,a tiempo,4.0,a tiempo,3.0
+890,anelo,a tiempo,0.0,a tiempo,1.0

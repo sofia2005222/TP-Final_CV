@@ -1,0 +1,5 @@
+modelo,zona,locaciones,a_tiempo_pct,tarde_pct,nunca_pct,al_menos_1_mes_pct,mediana_anticipacion,mediana_anticipacion_confirmada,detecciones_sin_registro,en_2_o_mas_meses
+actual,anelo,29,100.0,0.0,0.0,72.41379310344827,2.0,1.0,181,110
+actual,externa,47,93.61702127659576,4.25531914893617,2.127659574468085,78.72340425531915,2.0,1.0,214,101
+con negativos difíciles,anelo,29,96.55172413793103,3.4482758620689653,0.0,72.41379310344827,2.0,1.0,50,35
+con negativos difíciles,externa,47,95.74468085106383,2.127659574468085,2.127659574468085,80.85106382978722,2.0,1.0,91,58
