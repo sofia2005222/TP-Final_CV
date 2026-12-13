@@ -77,8 +77,11 @@ encoder ResNet-34 mediante validación cruzada por bloques geográficos: con 159
 diferencias entre entradas (RGB, seis bandas, índices) y entre modos de transferencia de aprendizaje quedan
 dentro del ruido. El modelo final, una red siamesa de seis bandas, alcanza un IoU de locación de 0,77 en los
 bloques de test de Añelo y de 0,80 en la zona externa, sin caída entre zonas, y encuentra el 95 y el 93\,\%
-de las locaciones. En la zona externa supera de forma significativa a la fusión temprana de las dos fechas
-(+0,08 de IoU). Aplicado mes a mes sobre 2019--2023, detecta 73 de las 76 locaciones nuevas de test antes del
+de las locaciones (98 y 96\,\% prediciendo con ventanas superpuestas, que recuperan las locaciones cortadas por
+el borde del recorte). En la zona externa supera de forma significativa a la fusión temprana de las dos fechas
+(+0,08 de IoU), y supera por 0,30 y 0,39 de IoU a una línea de base sin aprendizaje con reglas
+multiespectrales (NDVI, BSI, nieve y agua) ajustadas con los mismos datos: el aporte viene de lo que la red
+aprende. Aplicado mes a mes sobre 2019--2023, detecta 73 de las 76 locaciones nuevas de test antes del
 inicio de la perforación, con una mediana de 2 meses de anticipación. Su principal limitación son las falsas
 alarmas por cambios naturales, como nieve en las bardas o agua en ríos y embalses: en una muestra de 20
 detecciones sin pozo registrado, ninguna resultó ser una locación sin registrar.
@@ -419,6 +422,39 @@ Siamesa & 6 bandas & Congelado \\
 \end{tabular}
 \end{table}
 
+\subsection{Línea de base sin aprendizaje}
+\label{sec:linea_base}
+% Agus. src/vmseg/linea_base.py, scripts/linea_base_indices.py, resultados/linea_base/. Devolución del profe.
+Para saber cuánto del desempeño de la red viene de lo que aprende, y no solo de que una locación es un píxel
+que cambió, la comparamos con reglas físicas multiespectrales sobre el cambio entre T1 y T2. Para que la
+comparación sea exigente, la línea de base es ``benevolente'': usa las seis bandas, sus umbrales se ajustan con
+los mismos pares con los que se entrena la red y recibe el mismo post-procesamiento. Un píxel se marca como
+locación si, a la vez:
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+  \item \textbf{se aclaró:} el brillo visible (promedio de B2, B3 y B4) sube más que un umbral;
+  \item \textbf{perdió vegetación:} el NDVI $= (\mathrm{B8} - \mathrm{B4})/(\mathrm{B8} + \mathrm{B4})$ baja más que un umbral;
+  \item \textbf{cambió el suelo:} el BSI $= ((\mathrm{B11} + \mathrm{B4}) - (\mathrm{B8} + \mathrm{B2}))/((\mathrm{B11} + \mathrm{B4}) + (\mathrm{B8} + \mathrm{B2}))$ cambia más que un umbral;
+  \item \textbf{no es nieve ni agua:} en T2, el NDSI $= (\mathrm{B3} - \mathrm{B11})/(\mathrm{B3} + \mathrm{B11})$ y el
+  NDWI $= (\mathrm{B3} - \mathrm{B8})/(\mathrm{B3} + \mathrm{B8})$ quedan por debajo de un umbral.
+\end{itemize}
+Después se aplican una apertura y un cierre morfológicos (cuadrado de $3 \times 3$), que sacan píxeles sueltos y
+tapan huecos, y se descartan los objetos de menos de 50 píxeles, como con la red
+(Sección~\ref{sec:errores}).
+
+Antes de fijar las reglas miramos cómo cambia cada índice en los píxeles de locación de \texttt{train} y
+\texttt{val}. El NDVI baja, pero poco (mediana $-0{,}08$), porque la estepa tiene poca vegetación. El BSI, pensado
+para resaltar el suelo desnudo, \textbf{baja} (mediana $-0{,}06$): el ripio compactado es más claro en el visible
+que en el infrarrojo de onda corta, al revés que el suelo natural. Por eso no impusimos ``sube el BSI'', sino que
+dejamos que la búsqueda elija también el signo. El NDSI y el NDWI también suben cuando aparece una locación
+(medianas $+0{,}18$ y $+0{,}10$), así que un filtro sobre su cambio borraría las locaciones: la nieve
+(NDSI $> 0{,}4$) y el agua (NDWI $> 0$) se filtran con el valor en T2, donde las locaciones quedan siempre por
+debajo de $-0{,}07$ y $-0{,}15$.
+
+Los umbrales se eligen con una búsqueda en grilla de 6.048 combinaciones (cada regla con varios umbrales o
+apagada, con y sin morfología), maximizando el IoU de locación. En la validación cruzada se eligen con cuatro
+folds y se evalúan en el quinto, con los mismos folds que las redes. Para los test se eligen con los 159 pares
+de \texttt{train} y \texttt{val}.
+
 \subsection{Entrenamiento}
 % Agus. src/vmseg/entrenar.py, kfold.py, notebooks/entrenar_kfold.ipynb. Devolución del profe (#27).
 \textbf{Validación cruzada por bloques.} Con un solo conjunto de validación de 30 pares, dos corridas del mismo
@@ -445,6 +481,7 @@ que se evalúa en los tests y se usa en el backtesting. Junto con los pesos guar
 normalización, porque los pares de test se estandarizan con los de entrenamiento.
 
 \subsection{Evaluación}
+\label{sec:metodologia_eval}
 % Bian. src/vmseg/metricas.py.
 Los dos modelos finales (siamesa y fusión temprana) se evalúan una sola vez, al final, en \texttt{test\_anelo}
 y \texttt{test\_externo}. Medimos a dos niveles, siempre sobre la clase locación (pileta incluida).
@@ -463,6 +500,15 @@ y un objeto predicho y uno real coinciden si su IoU es de al menos 0,3 (empareja
 una sola vez). Los que coinciden son $VP$, los predichos sin pareja $FP$ y los reales sin pareja $FN$, y con
 ellos calculamos la precisión y el recall por objeto. Responden a ``¿encontró la locación?'' sin castigar
 diferencias de un píxel en el borde, que a 10~m por píxel son inevitables.
+
+\textbf{Ventanas superpuestas.} Una locación cortada por el borde del encuadre se ve a medias, sin su forma ni
+el camino que llega. Para evitarlo, además de predecir el encuadre de $256 \times 256$ tal cual, probamos
+predecirlo con contexto: leemos de la imagen mensual el encuadre con 128 píxeles más de cada lado, lo predecimos
+con 9 ventanas de 256 que se solapan cada 128 píxeles y promediamos la probabilidad de cada píxel con un peso
+$\sin(\pi(i + \tfrac{1}{2})/256)$ en cada eje, que vale 1 en el centro de la ventana y casi 0 en el borde. Así
+manda la ventana en la que el píxel queda más centrado. Después recortamos al encuadre original y evaluamos
+igual que siempre. El filtro de 50 píxeles se aplica antes de recortar, para medir el área del objeto entero y
+no solo la parte que entra en el encuadre. No hace falta reentrenar.
 
 \textbf{Incertidumbre.} Los intervalos del 95\,\% salen de un bootstrap sobre pares ($B = 2000$): se
 remuestrean los pares del conjunto con reposición y se recalcula la métrica. Para comparar los dos modelos (H4)
@@ -584,7 +630,8 @@ seis modelos.}
 
 \begin{table}[!htbp]
 \centering
-\caption{IoU de locación en validación de los seis modelos (CE + Dice, media $\pm$ desvío de los 5 folds).}
+\caption{IoU de locación en validación de los seis modelos (CE + Dice, media $\pm$ desvío de los 5 folds) y de
+la línea de base sin aprendizaje, con sus umbrales elegidos en los otros cuatro folds.}
 \label{tab:kfold}
 \small
 \begin{tabular}{@{}lcc@{}}
@@ -597,9 +644,20 @@ Siamesa, RGB & 0,763 $\pm$ 0,060 & 0,715 $\pm$ 0,074 \\
 Siamesa, + índices & 0,759 $\pm$ 0,069 & 0,736 $\pm$ 0,072 \\
 Siamesa, desde cero & 0,759 $\pm$ 0,052 & 0,731 $\pm$ 0,052 \\
 Siamesa, congelado & 0,760 $\pm$ 0,063 & 0,734 $\pm$ 0,056 \\
+\midrule
+Línea de base (reglas) & \multicolumn{2}{c}{0,356 $\pm$ 0,123} \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\textbf{Línea de base sin aprendizaje.} Las reglas multiespectrales de la Sección~\ref{sec:linea_base} llegan a
+0,356 $\pm$ 0,123: los seis modelos les ganan en cada uno de los 5 folds, por 0,18 a 0,59 de IoU. Las reglas son
+además las menos estables. Los umbrales elegidos casi no cambian entre folds (brillo $> 0{,}06$--$0{,}08$, NDVI
+$< -0{,}02$ a $-0{,}05$, BSI $< 0$ a $-0{,}02$), pero el mismo umbral fijo funciona en unos bloques (0,53) y no
+en otros (0,21), porque depende del suelo y de la estación de cada lugar. Ni siquiera le ganan a la línea de
+base de solo brillo (0,364 $\pm$ 0,078). La diferencia con la red no se explica por la información de entrada,
+que es la misma: viene de lo que la red aprende y las reglas por píxel no pueden ver, como la forma, el tamaño
+y el contexto de la locación.
 
 \textbf{H1 (bandas).} RGB llega a una media parecida, pero es el menos estable: tiene el peor promedio de las
 últimas 10 épocas (0,715 $\pm$ 0,074) y en un fold alcanza su mejor época en la 6 y después cae a $\sim$0,61.
@@ -640,8 +698,9 @@ sus matrices de confusión.
 
 \begin{table}[!htbp]
 \centering
-\caption{Modelos finales en test (clase locación). IoU y F1 por píxel, con el intervalo del 95\,\% del IoU;
-precisión (P) y recall (R) por objeto.}
+\caption{Modelos finales y línea de base sin aprendizaje en test (clase locación). IoU y F1 por píxel, con el
+intervalo del 95\,\% del IoU; precisión (P) y recall (R) por objeto. La línea de base incluye el filtro de 50
+píxeles; las redes, no.}
 \label{tab:test}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -654,9 +713,23 @@ Modelo & Test & IoU & IC 95\,\% & F1 & P & R \\
 \midrule
 \multirow{2}{*}{Fusión} & Añelo & 0,74 & [0,63; 0,84] & 0,85 & 0,74 & 0,90 \\
  & Externa & 0,72 & [0,66; 0,79] & 0,84 & 0,85 & 0,87 \\
+\midrule
+\multirow{2}{*}{Reglas} & Añelo & 0,48 & [0,36; 0,60] & 0,65 & 0,72 & 0,80 \\
+ & Externa & 0,41 & [0,33; 0,50] & 0,58 & 0,60 & 0,62 \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\textbf{La red supera por mucho a la línea de base.} Con los umbrales elegidos en \texttt{train} y \texttt{val}
+(brillo $> 0{,}06$, NDVI $< -0{,}03$, BSI $< -0{,}02$, NDWI en T2 $\leq 0$ y morfología), las reglas
+multiespectrales llegan a un IoU de 0,48 en Añelo y 0,41 en la zona externa, y encuentran 8 y 6 de cada 10
+locaciones. Contra la siamesa con el mismo filtro de 50 píxeles (0,78 y 0,80), la diferencia es de $+0{,}30$
+$[+0{,}18; +0{,}43]$ en Añelo y $+0{,}39$ $[+0{,}31; +0{,}48]$ en la zona externa (bootstrap pareado). Las reglas
+mejoran a la de solo brillo en Añelo (0,30 a 0,48), pero no en la zona externa (0,42 a 0,41): un umbral fijo no
+se traslada a otro paisaje, mientras que la red rinde igual en las dos zonas. Sacar el brillo, el NDVI o el BSI
+baja el IoU de las reglas; los filtros de nieve y agua no cambian nada, porque en \texttt{train} y \texttt{val}
+casi no hay nieve ni agua y la búsqueda no los elige. Ajustarlos mirando el test sacaría falsas alarmas de nieve,
+pero sesgaría la comparación a favor de las reglas.
 
 \textbf{El modelo final encuentra casi todas las locaciones nuevas.} La siamesa encuentra 39 de las 41
 locaciones de \texttt{test\_anelo} y 66 de las 71 de \texttt{test\_externo}. Por píxel se le escapa el 10\,\% del
@@ -693,6 +766,7 @@ pares dobles y un acuerdo anclado en SAM, es una referencia y no una medida prec
 \end{figure}
 
 \subsection{Análisis de errores y casos patológicos}
+\label{sec:errores}
 % Agus (#25). resultados/errores/errores.md.
 Miramos uno por uno los errores por objeto del modelo final en los dos test: 21 falsas alarmas (objetos
 predichos sin locación real) y 7 locaciones perdidas. Los clasificamos a ojo en seis tipos
@@ -729,7 +803,7 @@ máscara (contorno celeste) y la predicción (contorno rojo) sobre T2.}
 
 \textbf{A. Borde del recorte (10).} Locaciones cortadas por el borde: el modelo ve solo un pedazo, sin la forma
 rectangular ni el camino que la acompaña, y lo marca más chico o no lo marca. Es el error más común y es un
-efecto del recorte, no del terreno: en un uso real se resolvería prediciendo con ventanas superpuestas.
+efecto del recorte, no del terreno: con ventanas superpuestas se resuelven 6 de los 10 (ver más abajo).
 
 \textbf{B. Nieve o nubes (7).} Manchas claras que aparecen en T2 y no en T1, seis de ellas en cuatro pares del mismo
 bloque de Añelo. En esos cuatro, T2 es de junio a octubre y T1, de noviembre a marzo. El índice de nieve
@@ -759,13 +833,41 @@ de probabilidad (las falsas alarmas tienen probabilidad cercana a 1, y con umbra
 incluso baja) y descartar las manchas poco rectangulares (en \texttt{train} y \texttt{val} hay locaciones reales
 tan irregulares como la nieve).
 
-\textbf{¿La red solo detecta manchas claras?} Para responderlo armamos una línea de base sin aprendizaje: marcar
-los píxeles cuyo brillo visible sube más que un umbral entre T1 y T2, con el umbral elegido en \texttt{train} y
-\texttt{val}. Da un IoU de 0,30 en Añelo y 0,42 en la zona externa, contra 0,77 y 0,80 de la red, y encuentra 6 de
-cada 10 locaciones. Además, de los píxeles de fondo que se aclaran en test, la red marca solo el 14\,\%. La red
-aprendió a ignorar la mayoría de los cambios de brillo y se equivoca con los que además se parecen a una locación:
-parches de nieve con bordes nítidos, una pileta, una obra. Lo que le falta es ver más ejemplos de ese tipo como
-negativos.
+\textbf{Ventanas superpuestas.} Prediciendo cada encuadre con contexto (Sección~\ref{sec:metodologia_eval}) se
+resuelven 6 de los 10 errores de borde: las tres locaciones cortadas que el modelo perdía y sus pedazos. Los que
+quedan son los más chicos, una locación de la que entran 2 píxeles y un cambio de 4. Con el filtro de 50 píxeles
+medido antes de recortar, el recall por objeto sube de 0,95 a 0,98 en Añelo y de 0,93 a 0,96 en la zona externa
+(Tabla~\ref{tab:ventanas}), y la precisión casi no cambia. En Añelo baja un poco porque una mancha de nieve que
+ya era falsa alarma pasa de 46 a 54 píxeles y deja de caer en el filtro. Con ventanas aparecen además 5 manchas
+nuevas, todas de menos de 30 píxeles, que el filtro saca. Medir el área antes de recortar importa: después de
+recortar, una locación grande de la que solo entra una franja de 28 píxeles se descarta por chica.
+
+\begin{table}[!htbp]
+\centering
+\caption{Modelo final en test, con el filtro de 50 píxeles, sin y con ventanas superpuestas. Precisión (P) y
+recall (R) por objeto; VP, FP y FN son objetos.}
+\label{tab:ventanas}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+Test & Ventanas & IoU & VP & FP & FN & P & R \\
+\midrule
+\multirow{2}{*}{Añelo} & sin & 0,780 & 39 & 4 & 2 & 0,91 & 0,95 \\
+ & con & \textbf{0,783} & 40 & 5 & 1 & 0,89 & \textbf{0,98} \\
+\midrule
+\multirow{2}{*}{Externa} & sin & 0,803 & 66 & 4 & 5 & 0,94 & 0,93 \\
+ & con & \textbf{0,813} & 68 & 4 & 3 & 0,94 & \textbf{0,96} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{¿La red solo detecta manchas claras?} No: la línea de base sin aprendizaje, que marca los píxeles que se
+aclaran, pierden vegetación y cambian de suelo, queda 0,30 y 0,39 de IoU por debajo de la red
+(Secciones~\ref{sec:linea_base} y~\ref{sec:test}). Además, de los píxeles de fondo que se aclaran más de 0,10 en
+test, la red marca solo el 14\,\%. La red aprendió a ignorar la mayoría de los cambios de brillo y se equivoca
+con los que además se parecen a una locación: parches de nieve con bordes nítidos, una pileta, una obra. Lo que
+le falta es ver más ejemplos de ese tipo como negativos.
 
 \subsection{Backtesting}
 % Bian (#26). El número estrella del TP.
@@ -921,25 +1023,28 @@ Sobre las hipótesis:
   IoU en la zona externa, una diferencia significativa que la validación cruzada, toda en Añelo, no mostraba.
 \end{itemize}
 Con 159 pares de entrenamiento, la mayoría de las variantes no se pueden distinguir entre sí: para elegir entre
-ellas hacen falta más datos.
+ellas hacen falta más datos. Lo que sí está claro es que \textbf{el aporte viene del aprendizaje}: unas reglas
+físicas sobre el brillo, el NDVI y el BSI, con los umbrales ajustados en los mismos datos, quedan muy por debajo
+de la red (0,48 y 0,41 de IoU contra 0,78 y 0,80 en test) y no generalizan de un bloque a otro. La red reconoce la
+forma, el tamaño y el contexto de la locación, que una regla por píxel no ve.
 
 \textbf{Limitaciones.} El error principal del modelo son las \textbf{falsas alarmas} por cambios naturales con
 bordes nítidos (nieve en las bardas, agua en ríos y embalses) y por obras que no son locaciones. En la muestra
 de detecciones sin registro, ninguna fue una locación sin registrar, así que la tasa de alarmas de un sistema
 real sería alta. Los test son chicos (52 y 83 pares, 76 locaciones en el backtesting), por lo que solo se
 pueden afirmar diferencias grandes. El acuerdo entre etiquetadoras está anclado en SAM y medido en solo 10
-pares. La anticipación tiene una precisión de un mes, porque la imagen es una mediana mensual, y las
-locaciones cortadas por el borde del recorte se detectan peor. Por último, el padrón de pozos tiene errores
+pares. La anticipación tiene una precisión de un mes, porque la imagen es una mediana mensual. Las locaciones
+cortadas por el borde del recorte se detectan peor; prediciendo con ventanas superpuestas se recupera la mayoría,
+pero el backtesting todavía se corrió sin ellas. Por último, el padrón de pozos tiene errores
 (locaciones preexistentes, fechas que no coinciden con las imágenes) que afectan tanto a las etiquetas como a la
 medición de la anticipación.
 
-\textbf{Trabajo futuro.} Para bajar las falsas alarmas: descartar los objetos de menos de 50 píxeles, que en
-test sube la precisión por objeto sin perder locaciones; sumar negativos de ríos, embalses y pares de verano
-contra invierno; o aplicar una máscara de cuerpos de agua. Para el modelo: probar encoders preentrenados en
+\textbf{Trabajo futuro.} Para bajar las falsas alarmas: sumar negativos de ríos, embalses y pares de verano
+contra invierno, o aplicar una máscara de cuerpos de agua. Para el modelo: probar encoders preentrenados en
 imágenes satelitales o con DINOv3, que requieren pasar de ResNet a un \emph{vision transformer} y adaptar el
-decoder y los canales; usar una pérdida robusta al ruido de etiquetas, y predecir con ventanas superpuestas para
-no cortar locaciones en los bordes. Para el uso: comparar con el modelo de ESRI, llevar el sistema a otras
-cuencas y correrlo mes a mes en tiempo real como un servicio de alertas.
+decoder y los canales, y usar una pérdida robusta al ruido de etiquetas. Para el uso: correr el backtesting con
+ventanas superpuestas y el filtro de 50 píxeles, que es como funcionaría el sistema real; comparar con el modelo
+de ESRI; llevar el sistema a otras cuencas, y correrlo mes a mes en tiempo real como un servicio de alertas.
 
 % ------------------------------------------------------------------ referencias
 
