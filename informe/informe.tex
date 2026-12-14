@@ -84,8 +84,9 @@ el borde del recorte). En la zona externa supera de forma significativa a la fus
 multiespectrales (NDVI, BSI, nieve y agua) ajustadas con los mismos datos: el aporte viene de lo que la red
 aprende. Aplicado mes a mes sobre 2019--2023, detecta 73 de las 76 locaciones nuevas de test antes del
 inicio de la perforación, con una mediana de 2 meses de anticipación. Su principal limitación son las falsas
-alarmas por cambios naturales, como nieve en las bardas o agua en ríos y embalses: en una muestra de 20
-detecciones sin pozo registrado, ninguna resultó ser una locación sin registrar.
+alarmas por cambios naturales, como nieve en las bardas o agua en ríos y embalses. Reentrenando con 40
+negativos difíciles de Añelo, los lugares sin pozo registrado del backtesting bajan de 395 a 141, también en
+la zona externa, sin perder ninguna locación a tiempo, aunque el IoU de la zona externa baja 0,03.
 \end{flushleft}
 \end{titlepage}
 
@@ -493,6 +494,21 @@ mediana de las mejores épocas de sus 5 folds. Como no hay pérdida de validaci�
 reduce cuando se estanca la de entrenamiento, y nos quedamos con los pesos de la última época. Ese es el modelo
 que se evalúa en los tests y se usa en el backtesting. Junto con los pesos guardamos la media y el desvío de
 normalización, porque los pares de test se estandarizan con los de entrenamiento.
+
+\subsection{Negativos difíciles}
+\label{sec:metodologia_hn}
+% Bian. src/vmseg/hard_mining.py, negativos_manuales.py, curado_negativos.py (#62--#64).
+Los negativos del dataset son, en su mayoría, pares donde no cambia nada, así que el modelo casi no ve cambios
+que se parecen a una locación sin serlo. Para enseñárselos buscamos \textbf{negativos difíciles}, solo en los
+bloques de \texttt{train} y \texttt{val} de Añelo y por dos vías. Primero, corrimos el modelo final mes a mes,
+como en el backtesting, y juntamos las manchas que marca sin ningún pozo a menos de 100~m (142 lugares).
+Segundo, buscamos en las mismas imágenes mensuales las manchas que aparecen entre T1 y T2 por nieve (NDSI),
+agua (NDWI) o un aumento del brillo, lejos de los pozos, y elegimos a ojo 24 variadas: río, campos de cultivo,
+cauces secos, caminos, salitrales y bardas. Revisamos todos los candidatos y descartamos los que podían ser una
+locación. Quedaron 40 pares con la máscara vacía (30 en \texttt{train} y 10 en \texttt{val}), el 25\,\% de los
+159 pares. Cada uno va al fold de su bloque sin cambiar el reparto de los bloques, así que el modelo se
+compara con y sin ellos en los mismos folds. Cada fold se evalúa igual en las dos versiones: sobre sus pares
+de validación de siempre y sobre los negativos difíciles de sus bloques, que ninguna versión ve al entrenar.
 
 \subsection{Evaluación}
 \label{sec:metodologia_eval}
@@ -1009,11 +1025,71 @@ grava de un río en crecida.}
 \label{fig:sin_registro}
 \end{figure*}
 
+\textbf{Locaciones fuera del padrón en \texttt{train} y \texttt{val}.} Al revisar los 142 candidatos a negativos
+difíciles (Sección~\ref{sec:metodologia_hn}), que son las manchas sin registro más persistentes de esos
+bloques, 35 resultaron rectángulos claros nuevos, casi siempre con camino, o piletas: parecen locaciones que no
+están en el padrón. A diferencia de la muestra al azar de test, acá están sobrerrepresentadas, porque una obra
+que queda aparece en muchos meses y un cambio natural va y viene. No las confirmamos ni las usamos como
+negativos.
+
 Las causas sugieren cómo bajar estas falsas alarmas. El filtro de 50 píxeles del análisis de errores sacaría 9 de
 las 16 que son cambio natural o error, pero también 2 de las 4 obras. Las del agua se pueden descartar con una
 máscara de cuerpos de agua o sumando negativos de ríos y embalses al entrenamiento; las de invierno, con
 negativos que comparen verano con invierno. Para un sistema de alertas real esto es lo que más importa: en los
 dos test el modelo encuentra casi todas las locaciones, y su problema es la cantidad de alarmas que no lo son.
+Los negativos difíciles los probamos en la Sección~\ref{sec:res_hn}.
+
+\subsection{Reentrenamiento con negativos difíciles}
+\label{sec:res_hn}
+% Bian. resultados/negativos_dificiles/ (#65, #66).
+\begin{table}[H]
+\centering
+\caption{Modelo final sin y con los 40 negativos difíciles. K-fold: media de los 5 folds en los pares de
+validación de siempre, con las falsas alarmas (FA) sumadas; P y R: precisión y recall por objeto; entre paréntesis, las FA en los negativos difíciles
+de validación. Test: * diferencia de IoU significativa (bootstrap pareado). Backtesting: locaciones de test
+detectadas a tiempo y lugares sin pozo registrado.}
+\label{tab:hn}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llcc}
+\toprule
+ & & Sin & Con \\
+\midrule
+\multirow{3}{*}{K-fold} & IoU & 0,76 & 0,77 \\
+ & P / R & 0,81 / 0,92 & 0,86 / 0,90 \\
+ & FA & 35 (65) & 25 (7) \\
+\midrule
+\multirow{2}{*}{Test Añelo} & IoU & 0,77 & 0,81 \\
+ & FA / R & 11 / 0,95 & 6 / 0,93 \\
+\midrule
+\multirow{2}{*}{Test externo} & IoU & 0,80 & 0,77* \\
+ & FA / R & 10 / 0,93 & 8 / 0,92 \\
+\midrule
+\multirow{2}{*}{Backtesting} & A tiempo & 73 de 76 & 73 de 76 \\
+ & Sin registro & 395 & 141 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Menos falsas alarmas sin perder locaciones.} En la validación cruzada, con los mismos folds, el IoU
+queda igual (0,76 y 0,77) y las falsas alarmas en los pares de validación de siempre bajan de 35 a 25 (la
+precisión, de 0,81 a 0,86); en los negativos difíciles de validación, de 65 a 7. El recall baja apenas, de
+0,92 a 0,90. Con el filtro de 50 píxeles la precisión empata (0,94): los negativos difíciles sacan sobre todo
+las falsas alarmas grandes, que el filtro no saca.
+
+\textbf{En test, un compromiso.} En Añelo bajan las falsas alarmas (de 11 a 6) y los píxeles marcados en pares
+sin locación (de 1162 a 72), y el IoU sube, aunque no de forma significativa. En la zona externa, en cambio, el
+IoU baja 0,03, una diferencia significativa (intervalo de $-0{,}05$ a $-0{,}01$), y se pierde una locación.
+Los 40 negativos son de Añelo: el modelo se vuelve más conservador, y fuera de Añelo dibuja las locaciones algo
+más chicas.
+
+\textbf{En el backtesting, un tercio de las alarmas.} El modelo nuevo detecta a tiempo las mismas 73 de 76
+locaciones, con la misma mediana de anticipación (2 meses, 1 desde la confirmación), y los lugares sin pozo
+registrado bajan de 395 a 141: de 181 a 50 en Añelo y de 214 a 91 en la zona externa, que el modelo nunca vio.
+Lo que aprende para no marcar nieve, agua o caminos sí generaliza; la forma de las locaciones, no del todo.
+Para segmentar, el modelo original es algo mejor fuera de Añelo; para un sistema de alertas, el reentrenado
+es mejor, porque avisa de las mismas locaciones con casi dos tercios menos de falsas alarmas. Las hipótesis
+H1 a H4 se evaluaron con el modelo original.
 
 % ------------------------------------------------------------------ 4
 
@@ -1044,8 +1120,8 @@ forma, el tamaño y el contexto de la locación, que una regla por píxel no ve.
 
 \textbf{Limitaciones.} El error principal del modelo son las \textbf{falsas alarmas} por cambios naturales con
 bordes nítidos (nieve en las bardas, agua en ríos y embalses) y por obras que no son locaciones. En la muestra
-de detecciones sin registro, ninguna fue una locación sin registrar, así que la tasa de alarmas de un sistema
-real sería alta. Los test son chicos (52 y 83 pares, 76 locaciones en el backtesting), por lo que solo se
+de detecciones sin registro, ninguna fue una locación sin registrar. Reentrenar con negativos difíciles de Añelo las reduce a un tercio en el
+backtesting, sin perder locaciones a tiempo, pero baja 0,03 el IoU en la zona externa. Los test son chicos (52 y 83 pares, 76 locaciones en el backtesting), por lo que solo se
 pueden afirmar diferencias grandes. El acuerdo entre etiquetadoras está anclado en SAM y medido en solo 10
 pares. La anticipación tiene una precisión de un mes, porque la imagen es una mediana mensual. Las locaciones
 cortadas por el borde del recorte se detectan peor; prediciendo con ventanas superpuestas se recupera la mayoría,
@@ -1053,8 +1129,9 @@ pero el backtesting todavía se corrió sin ellas. Por último, el padrón de po
 (locaciones preexistentes, fechas que no coinciden con las imágenes) que afectan tanto a las etiquetas como a la
 medición de la anticipación.
 
-\textbf{Trabajo futuro.} Para bajar las falsas alarmas: sumar negativos de ríos, embalses y pares de verano
-contra invierno, o aplicar una máscara de cuerpos de agua. Para el modelo: probar encoders preentrenados en
+\textbf{Trabajo futuro.} Para bajar las falsas alarmas: buscar negativos difíciles también fuera de Añelo, para no perder IoU en zonas
+nuevas, y aplicar una máscara de cuerpos de agua; además, confirmar las 35 posibles locaciones fuera del padrón
+y sumarlas como positivos. Para el modelo: probar encoders preentrenados en
 imágenes satelitales o con DINOv3, que requieren pasar de ResNet a un \emph{vision transformer} y adaptar el
 decoder y los canales, y usar una pérdida robusta al ruido de etiquetas. Para el uso: correr el backtesting con
 ventanas superpuestas y el filtro de 50 píxeles, que es como funcionaría el sistema real; comparar con el modelo
