@@ -21,6 +21,7 @@
 \usepackage[font=small,labelfont=bf]{caption}
 \usepackage{enumitem}
 \usepackage[hidelinks]{hyperref}
+\usepackage{microtype}         % ajusta el espaciado para que las palabras no se salgan de la columna
 \usepackage{float}             % [H]: la figura va exactamente donde está en el texto
 \usepackage{stfloats}           % figuras anchas (figure*) también al pie de la página actual
 \usepackage[section]{placeins}  % ninguna figura se pasa a la sección siguiente
@@ -43,6 +44,9 @@
 \newcommand{\pend}[1]{\textcolor{red}{[#1]}}
 % Figura pendiente: un recuadro con la descripción, del ancho de la columna.
 \newcommand{\figpend}[1]{\fbox{\parbox[c][3.5cm][c]{0.92\columnwidth}{\centering\small\textcolor{red}{#1}}}}
+
+% margen extra para repartir espacios antes de dejar una línea más ancha que la columna
+\setlength{\emergencystretch}{3em}
 
 \begin{document}
 
@@ -226,7 +230,7 @@ perderían si el decoder solo viera las características más gruesas.
 
 Como encoder usamos una ResNet-34~\cite{he2016}, una red de 34 capas con conexiones residuales, preentrenada
 para clasificar las fotos RGB de ImageNet~\cite{deng2009}. Partir de esos pesos (transfer learning) suele ayudar cuando hay pocos datos etiquetados, porque los primeros filtros ya detectan bordes y texturas genéricos. Pero ImageNet son fotos RGB tomadas a ras del suelo y las nuestras son imágenes multiespectrales vistas desde arriba, así que no es seguro que esa ventaja se mantenga, por lo que lo ponemos a prueba en la hipótesis H2. Usamos la
-implementación de la librería \texttt{segmentation\_models\_pytorch}~\cite{smp}.
+implementación de la librería \texttt{segmentation\_\allowbreak models\_\allowbreak pytorch}~\cite{smp}.
 
 \subsection{Detección de cambios bitemporal}
 % Agus. README.md, «Decisiones de diseño».
@@ -399,7 +403,8 @@ sobre Vaca Muerta.
 
 \subsection{Modelos}
 % Agus. src/vmseg/siamesa.py, README.md (tabla de los 6 modelos).
-Las dos arquitecturas parten de la misma U-Net con encoder ResNet-34 de \texttt{segmentation\_models\_pytorch}.
+Las dos arquitecturas parten de la misma U-Net con encoder ResNet-34 de
+\texttt{segmentation\_\allowbreak models\_\allowbreak pytorch}.
 En la \textbf{siamesa} (FC-Siam-diff, Figura~\ref{fig:siamesa}), el encoder procesa T1 y T2 por separado y el
 decoder recibe, en cada nivel, el valor absoluto de la diferencia entre las características de las dos fechas. En la \textbf{fusión temprana},
 las bandas de T1 y T2 se apilan en una sola entrada y pasan por una U-Net común.
@@ -519,7 +524,10 @@ y \texttt{test\_externo}. Medimos a dos niveles, siempre sobre la clase locació
 \textbf{Por píxel.} Sumamos la matriz de confusión de todos los pares del conjunto y calculamos el IoU de
 locación y el F1:
 \begin{equation}
-\mathrm{IoU} = \frac{VP}{VP + FP + FN}, \qquad F_1 = \frac{2\,VP}{2\,VP + FP + FN},
+\begin{gathered}
+\mathrm{IoU} = \frac{VP}{VP + FP + FN}, \\
+F_1 = \frac{2\,VP}{2\,VP + FP + FN},
+\end{gathered}
 \end{equation}
 donde $VP$, $FP$ y $FN$ son píxeles. Es un IoU global, no un promedio por par: los pares negativos no tienen
 locación, así que su IoU por par no está definido, pero sus falsos positivos sí cuentan. Los píxeles sin
@@ -562,7 +570,10 @@ sin las preexistentes: 29 en Añelo y 47 en la zona externa.
 \end{itemize}
 La anticipación es
 \begin{equation}
-\text{anticipación} = \text{mes de inicio de perforación} - \text{mes de primera detección},
+\begin{split}
+\text{anticipación} = {} & \text{mes de inicio de perforación} \\
+& - \text{mes de primera detección},
+\end{split}
 \label{eq:anticipacion}
 \end{equation}
 con el inicio de perforación del primer pozo de la locación. La locación se detecta \emph{a tiempo} si la
@@ -637,6 +648,7 @@ igual que las otras, es la más simple y llega antes a su mejor época.
 \caption{IoU de locación en validación según la pérdida (modelo principal, media $\pm$ desvío de los 5 folds).}
 \label{tab:perdidas}
 \small
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lcc@{}}
 \toprule
 Pérdida & Mejor época & Últimas 10 \\
@@ -664,6 +676,8 @@ seis modelos.}
 la línea de base sin aprendizaje, con sus umbrales elegidos en los otros cuatro folds.}
 \label{tab:kfold}
 \small
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}lcc@{}}
 \toprule
 Modelo & Mejor época & Últimas 10 \\
@@ -677,7 +691,8 @@ Siamesa, congelado & 0,760 $\pm$ 0,063 & 0,734 $\pm$ 0,056 \\
 \midrule
 Línea de base (reglas) & \multicolumn{2}{c}{0,356 $\pm$ 0,123} \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \textbf{Línea de base sin aprendizaje.} Las reglas multiespectrales de la Sección~\ref{sec:linea_base} llegan a
@@ -807,6 +822,8 @@ predichos sin locación real) y 7 locaciones perdidas. Los clasificamos a ojo en
 \caption{Errores por objeto del modelo final en los dos test, por tipo.}
 \label{tab:errores}
 \small
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}lcc@{}}
 \toprule
 Tipo & Falsas alarmas & Perdidas \\
@@ -820,7 +837,8 @@ F. Error de etiqueta & 0 & 1 \\
 \midrule
 Total & 21 & 7 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \begin{figure*}[!tb]
@@ -911,6 +929,8 @@ anticipación en meses, contada desde la primera detección y desde la confirmac
 \label{tab:backtesting}
 \small
 \setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{4pt}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}lccc@{}}
 \toprule
  & Añelo & Externa & Total \\
@@ -924,7 +944,8 @@ Con 1 mes o más & 72\,\% & 79\,\% & 76\,\% \\
 Mediana (detección) & 2 & 2 & 2 \\
 Mediana (confirmación) & 1 & 1 & 1 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \textbf{El modelo detecta casi todas las locaciones nuevas antes de la perforación}: las 29 de Añelo y 44 de las
