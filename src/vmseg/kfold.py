@@ -45,6 +45,7 @@ def entrenar_fold(dataset_config, train_config, arquitectura, modo, fold, k=K_FO
                    num_classes=dataset_config.num_classes, scheduler=scheduler)
     history["pares_train"] = len(train_loader.dataset)
     history["pares_val"] = len(valid_loader.dataset)
+    history["mean"], history["std"] = mean, std   # para evaluar el fold con la misma normalización
     return history
 
 
