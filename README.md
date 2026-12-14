@@ -142,7 +142,11 @@ Dice y Lovász optimizan directamente la superposición, así que no les afecta 
 - **H4 (¿la siamesa es mejor?): sí, en la zona externa** (+0,08 de IoU, intervalo [+0,04; +0,12]); en Añelo empatan.
 - El modelo queda al nivel del acuerdo entre nosotras al etiquetar (IoU 0,75).
 
+**Línea de base sin aprendizaje** ([resultados/linea_base/linea_base.md](resultados/linea_base/linea_base.md)): reglas multiespectrales (brillo, NDVI, BSI, y filtros de nieve y agua) con los umbrales elegidos en train + val llegan a un IoU de 0,48 en Añelo y 0,41 en la zona externa, contra 0,78 y 0,80 de la siamesa con el mismo filtro: el aporte viene de lo que la red aprende.
+
 **Análisis de errores** ([resultados/errores/errores.md](resultados/errores/errores.md)): el error principal son las falsas alarmas: locaciones cortadas por el borde del recorte, nieve o nubes en T2, piletas que se llenan de agua y caminos nuevos. Descartar los objetos de menos de 50 px sube la precisión por objeto a 0,91 en Añelo y 0,94 en la zona externa, sin perder ninguna locación. Subir el umbral de probabilidad o filtrar por forma no ayuda, y una línea de base que solo marca los píxeles que se aclaran da un IoU de 0,30–0,42: la red no está simplemente detectando manchas claras.
+
+**Ventanas superpuestas** ([resultados/ventanas/ventanas.md](resultados/ventanas/ventanas.md)): prediciendo cada encuadre con 128 px de contexto (9 ventanas que se solapan), se resuelven la mayoría de las locaciones cortadas por el borde: el recall por objeto sube a 0,98 en Añelo y 0,96 en la zona externa, con la misma precisión.
 
 **Backtesting, 2019–2023, mensual** ([resultados/backtesting/backtesting.md](resultados/backtesting/backtesting.md)):
 
@@ -152,6 +156,17 @@ Dice y Lovász optimizan directamente la superposición, así que no les afecta 
 | Externa | 47 | 94 % | 79 % | 2 meses |
 
 El modelo detecta las locaciones nuevas típicamente **unos 2 meses antes del inicio de perforación**. Los pocos casos que fallan parecen errores del padrón (una locación preexistente sin marcar y una ampliada). El backtesting deja además 395 detecciones sin registro; en una muestra al azar de 20, ninguna resultó una locación sin registrar: 14 son cambios naturales (bardas que se aclaran en invierno, ríos y embalses), 4 son otra infraestructura y 2 son errores.
+
+**Negativos difíciles** ([resultados/hard_mining/curado.md](resultados/hard_mining/curado.md), [resultados/negativos_dificiles/evaluacion.md](resultados/negativos_dificiles/evaluacion.md)): buscamos cambios que se parecen a una locación sin serlo, solo en train y val de Añelo, por dos vías (lo que el modelo marca lejos de todo pozo y manchas de nieve, agua o suelo claro en las imágenes mensuales), y quedaron 40 pares con máscara vacía. Reentrenando con ellos (mismos folds):
+
+| | Modelo original | Con negativos difíciles |
+|---|---|---|
+| Test Añelo: IoU · falsas alarmas | 0,77 · 11 | 0,81 · 6 |
+| Test externo: IoU · falsas alarmas | 0,80 · 10 | 0,77 (significativo) · 8 |
+| Backtesting: a tiempo · mediana | 73 de 76 · 2 meses | 73 de 76 · 2 meses |
+| Backtesting: detecciones sin registro | 395 | **141** |
+
+Detecta a tiempo las mismas locaciones con casi dos tercios menos de falsas alarmas, también en la zona externa, a cambio de 0,03 de IoU fuera de Añelo. Para segmentar, el original es algo mejor; para un sistema de alertas, el reentrenado (`siamesa_hn` en el bucket). Además, 35 de las 142 manchas más persistentes de train y val parecen locaciones o piletas que no están en el padrón ([resultados/hard_mining/posibles_positivos.csv](resultados/hard_mining/posibles_positivos.csv)).
 
 ## 7. Decisiones de diseño
 
@@ -171,7 +186,10 @@ Las decisiones que tomamos en el camino, con su porqué. Las alternativas descar
 
 ## 8. Trabajo futuro
 
-Para la entrega final: sumar **negativos difíciles** (salitrales, nieve, nubes) y reentrenar, y **predecir con ventanas superpuestas** para resolver las locaciones cortadas por el borde. Más adelante: encoders preentrenados en imágenes satelitales o DINOv3, otras cuencas y la comparación con el modelo de ESRI.
+- **Falsas alarmas:** buscar negativos difíciles también fuera de Añelo, para no perder IoU en zonas nuevas, y aplicar una máscara de cuerpos de agua.
+- **Más positivos:** confirmar las 35 posibles locaciones fuera del padrón y sumarlas al entrenamiento.
+- **Modelo:** encoders preentrenados en imágenes satelitales o DINOv3, y una pérdida robusta al ruido de etiquetas.
+- **Uso:** correr el backtesting con ventanas superpuestas y el filtro de 50 px, comparar con el modelo de ESRI, llevarlo a otras cuencas y correrlo mes a mes como servicio de alertas.
 
 ## 9. Cómo correrlo
 
@@ -187,6 +205,9 @@ Los datos pesados (imágenes, pares y modelos) están en el bucket `gs://vmseg-i
 3. `notebooks/evaluar_test.ipynb`: evaluación en los dos test.
 4. `notebooks/analisis_errores.ipynb`: análisis de errores.
 5. `notebooks/backtesting.ipynb`: backtesting.
+6. Negativos difíciles: `scripts/hard_mining_backtesting.py` (candidatos del modelo en train y val), `notebooks/negativos_manuales.ipynb` (búsqueda en las imágenes mensuales), `notebooks/curar_negativos.ipynb` (curado y subida), `notebooks/entrenar_negativos_dificiles.ipynb` (K-fold sin y con, y modelo final) y `notebooks/evaluar_negativos_dificiles.ipynb` (test y backtesting).
+
+La línea de base y las ventanas superpuestas se corren con `scripts/linea_base_indices.py` y `scripts/ventanas_superpuestas.py`.
 
 Para regenerar los pares desde las imágenes mensuales (requiere credenciales de Earth Engine):
 
@@ -206,8 +227,8 @@ README.md        este documento
 GLOSSARY.md      vocabulario del proyecto
 informe/         informe final (LaTeX) y sus figuras
 src/vmseg/       código: pares, dataset, modelos, entrenamiento, métricas, backtesting
-notebooks/       entrenamiento, evaluación, análisis de errores y backtesting (Colab)
-scripts/         validación de pares en QGIS y figuras del informe
+notebooks/       entrenamiento, evaluación, análisis de errores, backtesting y negativos difíciles (Colab)
+scripts/         validación de pares en QGIS, figuras del informe, línea de base, ventanas y hard mining
 tests/           pruebas (pytest)
 data/            padrón procesado, zonas de estudio, índice de pares y correcciones
 resultados/      tablas y figuras de cada experimento
