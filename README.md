@@ -1,8 +1,62 @@
-# Detección temprana de locaciones petroleras en Vaca Muerta
+# Detección temprana de locaciones petroleras en Vaca Muerta 🛰️
 
-**I308 – Visión Artificial (UdeSA) · Sofía Bottino, Agustina Barrena, Bianca Paz**
+**Español** · [English](README.en.md)
 
-El informe completo está en [`informe/informe.tex`](informe/informe.tex), y el vocabulario del proyecto en [`GLOSSARY.md`](GLOSSARY.md).
+**Visión artificial sobre imágenes satelitales Sentinel-2:** una red siamesa detecta las locaciones
+petroleras nuevas en Vaca Muerta **unos 2 meses antes de que empiece la perforación**, antes de que
+aparezcan en los registros oficiales.
+
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)
+![Earth Engine](https://img.shields.io/badge/Google%20Earth%20Engine-4285F4?logo=googleearth&logoColor=white)
+![Segmentación](https://img.shields.io/badge/U--Net-Segmentaci%C3%B3n%20de%20cambios-2E7D32)
+![SAM](https://img.shields.io/badge/SAM-Etiquetado-6E56CF)
+
+> I308 Visión Artificial · Universidad de San Andrés · 2026
+> Informe completo: [PDF](informe/Informe_TPF_Barrena_Bottino_Paz.pdf) · [LaTeX](informe/informe.tex)
+
+![Ejemplos del test externo](informe/figuras/ejemplos_portada.png)
+<sub>Dos de los mejores casos del test externo (zona que el modelo nunca vio): la imagen antes (T1), después (T2), la locación nueva marcada a mano y la predicción del modelo.</sub>
+
+## En resumen
+
+- **Problema**: antes de perforar un pozo se desmonta un rectángulo de tierra (la *locación*) que se ve
+  desde el satélite meses antes. Detectarla temprano es inteligencia de mercado para empresas de
+  servicios, operadoras e inversores.
+- **Enfoque**: segmentación de cambios entre dos fechas con una **U-Net siamesa** (encoder ResNet-34
+  compartido) sobre 6 bandas de Sentinel-2. Dataset propio de 294 pares, con máscaras propuestas por
+  **SAM** y validadas a mano en QGIS.
+- **Generalización real**: el test incluye una zona de otras operadoras que nunca se usó para entrenar.
+
+### Resultados
+
+| Test | IoU por píxel | Recall por objeto | Precisión por objeto |
+|---|---|---|---|
+| Añelo (bloques no vistos) | 0,77 | 0,95 | 0,78 |
+| Zona externa (otras operadoras) | 0,80 | 0,93 | 0,87 |
+
+| Backtesting 2019–2023 | Detectadas a tiempo | Anticipación mediana |
+|---|---|---|
+| Añelo (29 locaciones) | 100 % | 2 meses |
+| Zona externa (47 locaciones) | 94 % | 2 meses |
+
+- El modelo queda al nivel del acuerdo entre etiquetadoras (IoU 0,75) y supera ampliamente a una línea de
+  base de reglas multiespectrales sin aprendizaje (IoU 0,78–0,80 contra 0,41–0,48).
+- Reentrenar con *negativos difíciles* baja las detecciones sin registro del backtesting de 395 a 141 y
+  sigue detectando a tiempo las mismas locaciones.
+
+![Red siamesa](informe/figuras/siamesa.png)
+
+**Stack:** Python · PyTorch · segmentation_models_pytorch · Google Earth Engine · Segment Anything (SAM) ·
+QGIS · Google Colab · Google Cloud Storage
+
+**Equipo:** Sofía Bottino · Agustina Barrena · Bianca Paz
+
+---
+
+# Documentación completa
+
+El vocabulario del proyecto está en [`GLOSSARY.md`](GLOSSARY.md).
 
 ## 1. Problema
 
